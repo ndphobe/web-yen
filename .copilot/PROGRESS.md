@@ -66,7 +66,7 @@
 - Trang chủ có banner, danh mục, sản phẩm nổi bật, thông tin cam kết, đánh giá minh họa, FAQ và liên hệ. Trang danh mục tìm kiếm có dấu hoặc không dấu, lọc nhóm và khoảng giá, sắp xếp, phân trang 8 sản phẩm mỗi trang và hiển thị tồn kho.
 - Chi tiết sản phẩm hiển thị ảnh, mô tả, trọng lượng, giá, tồn kho, số lượng và phép tính tiền sản phẩm. SSR đọc PostgreSQL và trả metadata, Open Graph, canonical, Product JSON-LD và HTTP 404 khi thiếu sản phẩm.
 - Tệp chính `server/catalog/`, `server/database.mts`, `shared/catalog.mts`, `src/app/storefront/`, `src/app/home.*`, `public/images/storefront/`, cấu hình route Angular, Express, npm và README.
-- Commit `feat: add storefront catalog and product pages`. Lấy SHA checkpoint hiện tại bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
+- Commit `95f4d53859e395b62abe66632efd4c832cedd562` (`feat: add storefront catalog and product pages`).
 
 | Lệnh hoặc phạm vi | Kết quả |
 | --- | --- |
@@ -80,7 +80,7 @@
 
 Ảnh tạo bằng ImageGen tích hợp, lưu dưới `public/images/storefront/` ở định dạng WebP. Prompt đã dùng:
 
-+- `yen-thu-thuy.webp`
+- `yen-thu-thuy.webp`
   Use case: ads-marketing. Horizontal luxury Vietnamese bird's nest ecommerce banner photograph. On the right half, one deep warm-ivory porcelain plate supports two authentic dried edible swiftlet bird nest cups made of densely interlaced wispy translucent cream strands (not a twig nest, no eggs), beside a single plain small cylindrical glass preserve jar with brushed pale-gold lid, slightly behind. Styled on warmly lit pale limestone and ivory linen with an elegant folded edge. Warm photographic editorial lighting from upper right, crisp textures, natural shadows, studio quality. Balanced closeup with the product cluster centered toward the right and usable ivory negative space in the left third. Cropping safe at all outer edges. No text, no labels, no logo, no watermark, no people, no props beyond described.
 
 - `yen-tho.webp`
@@ -98,7 +98,23 @@
 - `set-qua-tang.webp`
   Use case: product-mockup. Square ecommerce photograph of a small open premium ivory presentation box with unprinted champagne-satin interior containing six squat glass jars with brushed gold lids of Vietnamese bird's nest dessert. A plain pale gold fabric ribbon lies beside the box. Centered on pale limestone, warm ivory background, soft right daylight and restrained fine-food editorial art direction. Spacious boundaries. No text, no branding, no logos, no watermark.
 
+## Giai đoạn 5 · Giỏ hàng, đặt hàng và hóa đơn
+
+- Thêm giỏ hàng cho khách và tài khoản, gộp giỏ khi đăng nhập, cập nhật số lượng, xóa sản phẩm và ước tính phí. Nút “Mua ngay” đặt riêng sản phẩm đang xem.
+- Hoàn thành checkout với thông tin nhận hàng, địa chỉ đã lưu, phí giao trước khi đặt và đối chiếu lại giá, phí và tồn kho bằng PostgreSQL. Cùng một yêu cầu gửi lại trả cùng mã đơn. Tạo đơn, snapshot hóa đơn, dòng lịch sử, bản ghi thanh toán chờ xử lý và trừ tồn kho trong một giao dịch.
+- Trang lịch sử, theo dõi và hóa đơn dùng quyền tài khoản hoặc cookie khách 30 ngày. Checkout phân loại TP.HCM theo mức phí nội thành trong bản demo. Hóa đơn dùng API in của trình duyệt.
+- Tệp chính `server/shop/`, `shared/shop.mts`, `src/app/shop/`, `db/schema.mts`, `db/migrations/0002_checkout_order_access.sql`, route và giao diện storefront, `src/server.ts` và `README.md`.
+- Commit `feat: add cart checkout and order invoices`. Lấy SHA checkpoint hiện tại bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
+
+| Lệnh hoặc phạm vi | Kết quả |
+| --- | --- |
+| `npm run db:migrate`, `npm run db:generate` | Migration áp dụng thành công; schema khớp migration đã ghi. |
+| `npm run lint`, `npm run type-check`, `npm run build` | Đạt. |
+| `npm test -- --watch=false`, `npm run test:db`, `npm run test:auth`, `npm run test:catalog` | Kiểm thử hồi quy đạt. |
+| `npm run test:shop` | Đạt trên PostgreSQL tạm. Kiểm tra phí, giá thay đổi, gộp giỏ, retry đồng thời, tranh tồn kho và quyền xem đơn. |
+| Chrome 390 và 1440 px | Kiểm tra thêm giỏ, chỉnh số lượng, mua ngay, checkout, lịch sử, theo dõi, hóa đơn và xuất bản in. |
+
 ### Việc tiếp theo
 
-- Sau khi người dùng xác nhận, triển khai giỏ hàng, checkout, phí giao hàng, tạo đơn từ giá máy chủ, lịch sử và trang hóa đơn có thể in. Thêm “Thêm vào giỏ hàng” và “Mua ngay” vào trang chi tiết khi nối giỏ hàng.
+- Sau khi người dùng xác nhận, triển khai VietQR và đối soát thủ công. Trạng thái đơn sau khi tạo là chờ thanh toán. Việc quản lý hủy đơn và hoàn tồn sẽ đi cùng luồng trạng thái tương ứng. Mã giảm giá thuộc giai đoạn 7.
 - Khi tiếp tục ở session mới, chạy `git pull origin main` và `git status`, sau đó đọc `README.md`, `package.json` và tệp này.

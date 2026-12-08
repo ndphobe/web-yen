@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict';
+import { execFile, spawn } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { promisify } from 'node:util';
+import { Client } from 'pg';
+import { databaseConnectionString } from '../../db/connection.mts';
+import type { CartView, CheckoutQuote, OrderView, PlaceOrder } from '../../shared/shop.mts';
+
+function browser(origin: string) {
+  const cookies = new Map<string, string>();
+  async function call(path: string, method = 'GET', data?: object) {
+    const headers = new Headers({ origin, cookie: [...cookies.values()].join('; ') });
+    if (data) headers.set('content-type', 'application/json');
+    const response = await fetch(origin + path, {
+      headers,
+      method,
+      body: data ? JSON.stringify(data) : undefined,
+      signal: AbortSignal.timeout(5000),
+    });
+    for (const cookie of response.headers.getSetCookie()) {
+      const [pair] = cookie.split(';');
+      cookies.set(pair.slice(0, pair.indexOf('=')), pair);
+    }
+    return response;
+  }
+  return {
+    call,
+    async expect<T>(path: string, status: number, method = 'GET', data?: object): Promise<T> {
+      const response = await call(path, method, data);
+      const body: unknown = await response.json();
+      assert.equal(response.status, status, `${method} ${path}`);
+      return body as T;
+    },
+  };
+}
+
+const address = {
+  recipientName: 'Khách kiểm thử',
+  phone: '0900000000',
+  email: '',
+  province: 'TP. Hồ Chí Minh',
+  district: 'Quận mẫu',
+  ward: 'Phường mẫu',
+  streetAddress: '01 Đường mẫu',
+  note: '',
+};
+const item = { slug: 'yen-kiem-thu', quantity: 3 };
+const scarce = { slug: 'yen-ton-mot', quantity: 1 };
+
+test(
+  'cart, shipping, order access and concurrent checkout against PostgreSQL',
+  { timeout: 40000 },
+  async () => {
+    const databaseName = 'web_yen_shop_test_' + randomBytes(10).toString('hex');
+    const admin = new Client({
+      connectionString: databaseConnectionString(),
+      connectionTimeoutMillis: 5000,
+    });
+    await admin.connect();
+    let created = false;
+    let db: Client | undefined;
+    let server: ReturnType<typeof spawn> | undefined;
+    try {
+      await admin.query(`CREATE DATABASE ${databaseName}`);
+      created = true;
+      const dbUrl = new URL(databaseConnectionString());
+      dbUrl.pathname = '/' + databaseName;
+      const env = { ...process.env, DATABASE_URL: dbUrl.href, APP_ORIGIN: '', PORT: '0' };
+      await promisify(execFile)(process.execPath, ['db/migrate.mts'], { env, timeout: 8000 });
+      db = new Client({ connectionString: dbUrl.href, connectionTimeoutMillis: 5000 });
+      await db.connect();
+      await db.query(`
+      INSERT INTO categories (slug, name, description) VALUES ('thu-nghiem', 'Demo', 'Demo');
+      INSERT INTO products (category_id, slug, name, description, price_vnd, weight_grams)
+        SELECT id, 'yen-kiem-thu', 'Yến kiểm thử', 'Demo', 100000, 10 FROM categories;
+      INSERT INTO products (category_id, slug, name, description, price_vnd, weight_grams)
+        SELECT id, 'yen-ton-mot', 'Yến còn một', 'Demo', 220000, 25 FROM categories;
+      INSERT INTO inventory (product_id, quantity)
+        SELECT id, CASE WHEN slug = 'yen-ton-mot' THEN 1 ELSE 8 END FROM products;
+      INSERT INTO shipping_methods (scope, name, fee_vnd) VALUES
+        ('ho_chi_minh_city', 'Nội thành', 25000), ('nationwide', 'Toàn quốc', 40000);
+    `);
+      server = spawn(process.execPath, ['dist/Web_yen/server/server.mjs'], {
+        env,
+        windowsHide: true,
+      });
+      assert.ok(server.stdout);
+      const [output] = await once(server.stdout, 'data', { signal: AbortSignal.timeout(8000) });
+      const origin = /http:\/\/localhost:\d+/.exec(output.toString())?.[0];
+      assert.ok(origin);
+      const customer = browser(origin);
+      const visitor = browser(origin);
+      await customer.expect('/api/shop/cart', 400, 'POST', { ...item, unitPriceVnd: 1 });
+      await customer.expect('/api/shop/cart', 400, 'POST', { ...item, quantity: 0 });
+      assert.equal(
+        (await customer.expect<CartView>('/api/shop/cart', 200, 'POST', { ...item, quantity: 2 }))
+          .subtotalVnd,
+        200000,
+      );
+      assert.equal(
+        (
+          await customer.expect<CartView>(`/api/shop/cart/${item.slug}`, 200, 'PATCH', {
+            quantity: 1,
+          })
+        ).subtotalVnd,
+        100000,
+      );
+      assert.equal(
+        (await customer.expect<CartView>(`/api/shop/cart/${item.slug}`, 200, 'DELETE')).items
+          .length,
+        0,
+      );
+      assert.equal(
+        (await customer.expect<CartView>('/api/shop/cart', 200, 'POST', item)).subtotalVnd,
+        300000,
+      );
+      const guestQuote = await customer.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
+        province: address.province,
+        item: { ...item, quantity: 1 },
+      });
+      assert.equal(guestQuote.totalVnd, 125000);
+      const guestOrder = await customer.expect<{ code: string }>('/api/shop/orders', 201, 'POST', {
+        ...address,
+        item: { ...item, quantity: 1 },
+        checkoutKey: randomUUID(),
+        quoteId: guestQuote.quoteId,
+      });
+      await visitor.expect(`/api/shop/orders/${guestOrder.code}`, 404);
+      assert.equal((await customer.expect<CartView>('/api/shop/cart', 200)).items[0].quantity, 3);
+
+      const credentials = {
+        email: 'checkout-test@example.test',
+        password: randomBytes(20).toString('hex'),
+      };
+      await customer.expect('/api/auth/register', 201, 'POST', {
+        ...credentials,
+        fullName: address.recipientName,
+      });
+      assert.equal((await customer.expect<CartView>('/api/shop/cart', 200)).subtotalVnd, 300000);
+      const destination = { ...address, province: 'Đà Nẵng' };
+      const initial = await customer.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
+        province: destination.province,
+      });
+      assert.equal(initial.totalVnd, 340000);
+      const checkout: PlaceOrder = {
+        ...destination,
+        quoteId: initial.quoteId,
+        checkoutKey: randomUUID(),
+      };
+      await customer.expect('/api/shop/orders', 400, 'POST', { ...checkout, totalVnd: 1 });
+      await db.query('UPDATE products SET price_vnd = 110000 WHERE slug = $1', [item.slug]);
+      await customer.expect('/api/shop/orders', 409, 'POST', checkout);
+      assert.equal((await customer.expect<CartView>('/api/shop/cart', 200)).items[0].quantity, 3);
+      const revised = await customer.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
+        province: destination.province,
+      });
+      const confirmed = { ...checkout, quoteId: revised.quoteId };
+      const responses = await Promise.all([
+        customer.call('/api/shop/orders', 'POST', confirmed),
+        customer.call('/api/shop/orders', 'POST', confirmed),
+      ]);
+      assert.deepEqual(responses.map(({ status }) => status).sort(), [200, 201]);
+      const [order, replay] = await Promise.all(responses.map((response) => response.json()));
+      assert.equal(order.code, replay.code);
+      assert.match(order.code, /^TT-\d{8}-[0-9A-F]{12}$/);
+      const saved = await customer.expect<OrderView>(`/api/shop/orders/${order.code}`, 200);
+      assert.equal(saved.totalVnd, 370000);
+      assert.equal(saved.recipient.province, destination.province);
+      assert.equal(saved.items[0].unitPriceVnd, 110000);
+      assert.equal(saved.status, 'awaiting_payment');
+      assert.equal(saved.history[0].status, 'awaiting_payment');
+      assert.equal((await customer.expect<CartView>('/api/shop/cart', 200)).items.length, 0);
+      assert.equal((await customer.expect<unknown[]>('/api/shop/orders', 200)).length, 2);
+      const anotherSession = browser(origin);
+      await anotherSession.expect('/api/auth/login', 200, 'POST', credentials);
+      await anotherSession.expect(`/api/shop/orders/${order.code}`, 200);
+      await anotherSession.expect(`/api/shop/orders/${guestOrder.code}`, 404);
+      const invoice = await customer.call(`/don-hang/${order.code}/hoa-don`);
+      assert.equal(invoice.status, 200);
+      assert.equal(invoice.headers.get('x-robots-tag'), 'noindex');
+
+      const contest = await Promise.all(
+        [visitor, browser(origin)].map(async (guest) => {
+          const quote = await guest.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
+            province: address.province,
+            item: scarce,
+          });
+          return { guest, quote };
+        }),
+      );
+      const purchases = await Promise.all(
+        contest.map(({ guest, quote }) =>
+          guest.call('/api/shop/orders', 'POST', {
+            ...address,
+            quoteId: quote.quoteId,
+            checkoutKey: randomUUID(),
+            item: scarce,
+          }),
+        ),
+      );
+      assert.deepEqual(purchases.map(({ status }) => status).sort(), [201, 409]);
+      const stock = await db.query(
+        'SELECT slug, quantity FROM inventory JOIN products ON products.id = inventory.product_id ORDER BY slug',
+      );
+      assert.deepEqual(stock.rows, [
+        { slug: item.slug, quantity: 4 },
+        { slug: scarce.slug, quantity: 0 },
+      ]);
+      const payments = await db.query(
+        'SELECT status, amount_vnd FROM payments ORDER BY amount_vnd',
+      );
+      assert.deepEqual(
+        payments.rows,
+        [125000, 245000, 370000].map((amount_vnd) => ({ status: 'pending', amount_vnd })),
+      );
+    } finally {
+      try {
+        if (server && server.exitCode === null) {
+          const exited = once(server, 'exit');
+          server.kill();
+          await exited;
+        }
+        await db?.end();
+        if (created) await admin.query(`DROP DATABASE ${databaseName}`);
+      } finally {
+        await admin.end();
+      }
+    }
+  },
+);

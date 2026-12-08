@@ -9,8 +9,11 @@
         [routerLinkActiveOptions]="{ exact: true }"
         >Trang chủ</a
       >
-      <a routerLink="/san-pham" routerLinkActive="current" [ariaCurrentWhenActive]="true">Sản phẩm</a>
+      <a routerLink="/san-pham" routerLinkActive="current" [ariaCurrentWhenActive]="true"
+        >Sản phẩm</a
+      >
       <a href="#lien-he">Liên hệ</a>
+      <a routerLink="/gio-hang" routerLinkActive="current" ariaCurrentWhenActive="page">Giỏ hàng</a>
     </nav>
     <a class="account-link" routerLink="/tai-khoan">Tài khoản</a>
   </div>
@@ -28,6 +31,7 @@
       <p>Liên hệ để hỏi về sản phẩm và giao hàng.</p>
     </div>
     <nav aria-label="Liên hệ cửa hàng">
+      <a routerLink="/don-hang">Theo dõi đơn hàng</a>
       <a href="tel:+84931140325">Gọi 0931 140 325</a>
       <a href="https://zalo.me/0931140325">Nhắn Zalo</a>
     </nav>

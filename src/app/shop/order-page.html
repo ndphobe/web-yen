@@ -1,0 +1,98 @@
+<main class="store-container shop-page invoice-page">
+  @let view = state();
+  <nav class="store-breadcrumb no-print" aria-label="Đường dẫn">
+    <a routerLink="/">Trang chủ</a><a routerLink="/don-hang">Đơn hàng</a>
+    <span aria-current="page">{{ invoice() ? 'Hóa đơn' : 'Chi tiết đơn hàng' }}</span>
+  </nav>
+  <div class="shop-heading">
+    <h1 class="store-heading">{{ invoice() ? 'Hóa đơn đơn hàng' : 'Chi tiết đơn hàng' }}</h1>
+    @if (view.status === 'ready') {
+      @if (invoice()) {
+        <button class="store-button no-print" type="button" (click)="print()">In hóa đơn</button>
+      } @else {
+        <a class="store-button no-print" [routerLink]="['/don-hang', view.order.code, 'hoa-don']"
+          >Xem hóa đơn</a
+        >
+      }
+    }
+  </div>
+  @if (view.status === 'loading') {
+    <p role="status">Đang tải đơn hàng…</p>
+  }
+  @if (view.status === 'error') {
+    <p class="shop-error" role="alert">{{ view.message }}</p>
+    <a routerLink="/don-hang" class="store-link no-print">Về danh sách đơn hàng</a>
+  }
+  @if (view.status === 'ready') {
+    @let order = view.order;
+    <article class="shop-panel receipt">
+      <header class="receipt-header">
+        <div>
+          <p class="receipt-brand">YẾN SÀO THU THỦY</p>
+          <h2 class="order-code">{{ order.code }}</h2>
+          <time [attr.datetime]="order.createdAt">{{ date(order.createdAt) }}</time>
+        </div>
+        <p class="order-status">{{ status[order.status] }}</p>
+      </header>
+      <section class="receipt-delivery" aria-label="Giao hàng">
+        <h3>Người nhận</h3>
+        <p>
+          <strong>{{ order.recipient.recipientName }}</strong> · {{ order.recipient.phone }}
+        </p>
+        @if (order.recipient.email) {
+          <p>{{ order.recipient.email }}</p>
+        }
+        <p>
+          {{ order.recipient.streetAddress }}, {{ order.recipient.ward }},
+          {{ order.recipient.district }}, {{ order.recipient.province }}
+        </p>
+        <p>{{ order.shippingMethodName }}</p>
+        @if (order.recipient.note) {
+          <p>Ghi chú · {{ order.recipient.note }}</p>
+        }
+      </section>
+      <table class="invoice-table">
+        <caption class="visually-hidden">
+          Các sản phẩm trong đơn
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Sản phẩm</th>
+            <th scope="col">SL</th>
+            <th scope="col">Thành tiền</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of order.items; track item.id) {
+            <tr>
+              <td>
+                {{ item.productName
+                }}<small>{{ item.weightGrams }} g · {{ price(item.unitPriceVnd) }}</small>
+              </td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ lineTotal(item) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-order-totals [amounts]="order" />
+    </article>
+    @if (!invoice()) {
+      <section class="shop-panel tracking" aria-labelledby="tracking-title">
+        <h2 id="tracking-title">Theo dõi trạng thái</h2>
+        <ol>
+          @for (entry of order.history; track entry.id) {
+            <li>
+              <strong>{{ status[entry.status] }}</strong>
+              <time [attr.datetime]="entry.createdAt">{{ date(entry.createdAt) }}</time>
+            </li>
+          }
+        </ol>
+      </section>
+    } @else {
+      <a class="store-link no-print" [routerLink]="['/don-hang', order.code]"
+        >Về chi tiết đơn hàng</a
+      >
+    }
+  }
+</main>

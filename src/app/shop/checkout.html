@@ -1,0 +1,153 @@
+<main class="store-container shop-page">
+  <nav class="store-breadcrumb" aria-label="Đường dẫn">
+    <a routerLink="/">Trang chủ</a><a routerLink="/gio-hang">Giỏ hàng</a
+    ><span aria-current="page">Đặt hàng</span>
+  </nav>
+  <div class="shop-heading"><h1 class="store-heading">Đặt hàng</h1></div>
+  @if (loading()) {
+    <p role="status">Đang chuẩn bị đơn hàng…</p>
+  }
+  @if (error()) {
+    <p class="shop-error" role="alert">{{ error() }}</p>
+  }
+  @if (!loading() && items().length === 0) {
+    <div class="store-state">
+      <p>Bạn có thể kiểm tra giỏ hàng hoặc chọn sản phẩm khác.</p>
+      <a class="store-link" routerLink="/gio-hang">Mở giỏ hàng</a>
+      <a class="store-link" routerLink="/san-pham">Xem sản phẩm</a>
+    </div>
+  }
+  @if (!loading() && items().length > 0) {
+    <form #form="ngForm" (ngSubmit)="place(form)" class="shop-layout">
+      <section class="shop-panel" aria-labelledby="delivery-title">
+        <h2 id="delivery-title">Thông tin giao hàng</h2>
+        @if (addresses().length > 0) {
+          <label
+            >Địa chỉ đã lưu
+            <select #saved (change)="useAddress(saved.value)">
+              <option value="">Chọn địa chỉ để điền nhanh</option>
+              @for (address of addresses(); track address.id) {
+                <option [value]="address.id">
+                  {{ address.recipientName }} · {{ address.streetAddress }}, {{ address.ward }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+        <div class="delivery-fields">
+          <label
+            >Họ tên người nhận
+            <input
+              name="recipientName"
+              autocomplete="shipping name"
+              [(ngModel)]="draft.recipientName"
+              required
+              minlength="2"
+              maxlength="100"
+            />
+          </label>
+          <label
+            >Số điện thoại
+            <input
+              type="tel"
+              name="phone"
+              autocomplete="shipping tel"
+              [(ngModel)]="draft.phone"
+              required
+              pattern="(?:0|\+84)[0-9]{9}"
+              maxlength="12"
+            />
+          </label>
+          <label
+            >Email (tùy chọn)
+            <input
+              type="email"
+              name="email"
+              autocomplete="shipping email"
+              [(ngModel)]="draft.email"
+              email
+              maxlength="254"
+            />
+          </label>
+          <label
+            >Tỉnh/thành
+            <input
+              name="province"
+              autocomplete="shipping address-level1"
+              [(ngModel)]="draft.province"
+              (ngModelChange)="quote.set(null)"
+              required
+              maxlength="100"
+            />
+          </label>
+          <label
+            >Quận/huyện
+            <input
+              name="district"
+              autocomplete="shipping address-level2"
+              [(ngModel)]="draft.district"
+              required
+              maxlength="100"
+            />
+          </label>
+          <label
+            >Phường/xã
+            <input
+              name="ward"
+              autocomplete="shipping address-level3"
+              [(ngModel)]="draft.ward"
+              required
+              maxlength="100"
+            />
+          </label>
+          <label class="wide-field"
+            >Địa chỉ cụ thể
+            <input
+              name="streetAddress"
+              autocomplete="shipping street-address"
+              [(ngModel)]="draft.streetAddress"
+              required
+              minlength="3"
+              maxlength="200"
+            />
+          </label>
+          <label class="wide-field"
+            >Ghi chú (tùy chọn)
+            <textarea name="note" rows="3" [(ngModel)]="draft.note" maxlength="500"></textarea>
+          </label>
+        </div>
+      </section>
+
+      <section class="shop-panel order-summary" aria-labelledby="checkout-summary">
+        <h2 id="checkout-summary">Đơn hàng của bạn</h2>
+        <ul class="checkout-items">
+          @for (item of items(); track item.slug) {
+            <li>
+              <span>{{ item.name }} × {{ item.quantity }}</span
+              ><strong>{{ linePrice(item) }}</strong>
+            </li>
+          }
+        </ul>
+        @if (quote(); as totals) {
+          <p>{{ totals.shipping.name }}</p>
+          <app-order-totals [amounts]="totals" />
+        } @else {
+          <p class="shop-hint">Nhập tỉnh/thành rồi xem tổng tiền cùng phí giao hàng.</p>
+        }
+        <div class="checkout-actions">
+          <button
+            type="button"
+            class="store-button secondary-button"
+            [disabled]="busy()"
+            (click)="refreshQuote()"
+          >
+            {{ quote() ? 'Cập nhật tổng tiền' : 'Tính phí và tổng tiền' }}
+          </button>
+          <button class="store-button" type="submit" [disabled]="busy() || !quote()">
+            Đặt hàng
+          </button>
+        </div>
+      </section>
+    </form>
+  }
+</main>

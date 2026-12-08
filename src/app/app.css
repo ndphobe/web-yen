@@ -83,6 +83,15 @@
   display: none;
 }
 
+@media print {
+  .masthead,
+  .site-footer,
+  .mobile-zalo,
+  .route-loading {
+    display: none !important;
+  }
+}
+
 @media (max-width: 650px) {
   .masthead-inner {
     display: grid;

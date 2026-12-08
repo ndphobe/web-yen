@@ -17,6 +17,7 @@ import { getSessionUser } from '../server/auth/store.mts';
 import { catalog } from '../server/catalog/data.mts';
 import { catalogRouter } from '../server/catalog/router.mts';
 import type { StorefrontContext } from '../shared/catalog.mts';
+import { shopRouter } from '../server/shop/router.mts';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -28,8 +29,14 @@ app.use('/api/auth', privateRoutes, authRouter);
 app.use('/api/account', privateRoutes, accountRouter);
 app.use('/api/admin', privateRoutes, adminRouter);
 app.use('/api/catalog', catalogRouter);
+app.use('/api/shop', privateRoutes, shopRouter);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Không tìm thấy yêu cầu.' }));
 app.use('/api', authErrorHandler);
+
+app.get(/^\/(?:gio-hang|thanh-toan|don-hang)(?:\/.*)?$/, (_req, res, next) => {
+  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  next();
+});
 
 app.get(/^\/(?:tai-khoan|admin)(?:\/|$)/, async (req, res, next) => {
   res.set('Cache-Control', 'no-store');

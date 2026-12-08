@@ -1,0 +1,113 @@
+<main class="store-container shop-page">
+  <nav class="store-breadcrumb" aria-label="Đường dẫn">
+    <a routerLink="/">Trang chủ</a><span aria-current="page">Giỏ hàng</span>
+  </nav>
+  <div class="shop-heading">
+    <h1 class="store-heading">Giỏ hàng</h1>
+    <a class="store-link" routerLink="/don-hang">Theo dõi đơn hàng</a>
+  </div>
+
+  @if (loading()) {
+    <p role="status">Đang tải giỏ hàng…</p>
+  }
+  @if (error()) {
+    <p class="shop-error" role="alert">{{ error() }}</p>
+  }
+  @if (cart(); as view) {
+    @if (view.items.length === 0) {
+      <section class="store-state">
+        <p>Giỏ hàng đang trống.</p>
+        <a class="store-button" routerLink="/san-pham">Xem sản phẩm</a>
+      </section>
+    } @else {
+      <div class="shop-layout">
+        <section class="shop-panel" aria-labelledby="cart-items-title">
+          <h2 id="cart-items-title">Sản phẩm đã chọn</h2>
+          @for (item of view.items; track item.slug) {
+            <article class="cart-line">
+              <div>
+                <a class="item-name" [routerLink]="['/san-pham', item.slug]">{{ item.name }}</a>
+                <p>{{ item.weightGrams }} g · {{ price(item.unitPriceVnd) }}</p>
+                @if (item.available < item.quantity) {
+                  <p class="shop-error">
+                    {{
+                      item.available === 0
+                        ? 'Sản phẩm hiện không còn bán.'
+                        : 'Chỉ còn ' + item.available + ' sản phẩm.'
+                    }}
+                  </p>
+                }
+                <button
+                  class="text-button"
+                  type="button"
+                  (click)="remove(item)"
+                  [disabled]="updating()"
+                  [attr.aria-label]="'Xóa ' + item.name"
+                >
+                  Xóa
+                </button>
+              </div>
+              <div class="cart-quantity">
+                <div class="quantity-controls">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Giảm số lượng ' + item.name"
+                    [disabled]="updating() || item.available === 0 || item.quantity <= 1"
+                    (click)="change(item, -1)"
+                  >
+                    −
+                  </button>
+                  <span>{{ item.quantity }}</span>
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Tăng số lượng ' + item.name"
+                    [disabled]="updating() || item.quantity >= item.available"
+                    (click)="change(item, 1)"
+                  >
+                    +
+                  </button>
+                </div>
+                <strong>{{ lineTotal(item) }}</strong>
+              </div>
+            </article>
+          }
+        </section>
+
+        <section class="shop-panel order-summary" aria-labelledby="cart-summary-title">
+          <h2 id="cart-summary-title">Tổng giỏ hàng</h2>
+          <label
+            >Khu vực giao hàng
+            <select #delivery [value]="scope()" (change)="chooseScope(delivery.value)">
+              <option value="">Chọn để ước tính phí</option>
+              @for (method of view.shipping; track method.scope) {
+                <option [value]="method.scope">{{ method.name }}</option>
+              }
+            </select>
+          </label>
+          @if (preview(); as amounts) {
+            <app-order-totals [amounts]="amounts" />
+            <p class="shop-hint">Phí được xác nhận theo tỉnh/thành lúc đặt hàng.</p>
+          } @else if (view.subtotalVnd !== null) {
+            <dl class="totals">
+              <div>
+                <dt>Tiền sản phẩm</dt>
+                <dd>{{ price(view.subtotalVnd) }}</dd>
+              </div>
+              <div>
+                <dt>Phí giao hàng</dt>
+                <dd>Chưa tính</dd>
+              </div>
+            </dl>
+          }
+          @if (view.checkoutReady) {
+            <a class="store-button" routerLink="/thanh-toan">Tiến hành đặt hàng</a>
+          } @else {
+            <p class="shop-error">Hãy điều chỉnh số lượng hoặc xóa sản phẩm chưa thể đặt.</p>
+          }
+        </section>
+      </div>
+    }
+  } @else if (!loading()) {
+    <button class="store-button" type="button" (click)="load()">Tải lại</button>
+  }
+</main>

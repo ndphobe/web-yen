@@ -1,0 +1,86 @@
+﻿.invoice-page {
+  max-width: 57rem;
+}
+
+.receipt-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--gold);
+}
+
+.receipt-brand {
+  font-family: var(--font-display);
+  letter-spacing: 0.07em;
+}
+
+.receipt-delivery {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.receipt-delivery p {
+  margin: 0.2rem 0;
+}
+
+.invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.invoice-table th,
+.invoice-table td {
+  padding: 0.55rem 0.3rem;
+  text-align: start;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.invoice-table :is(th, td):last-child {
+  text-align: end;
+}
+
+.invoice-table small {
+  display: block;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.tracking {
+  margin-top: 1rem;
+}
+
+.tracking li {
+  margin-block: 0.45rem;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .invoice-page {
+    width: 100%;
+    max-width: none;
+  }
+
+  .receipt {
+    padding: 0;
+    border: 0;
+  }
+
+  .receipt-header,
+  .receipt-delivery,
+  .invoice-table tr {
+    break-inside: avoid;
+  }
+}

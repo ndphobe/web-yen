@@ -16,7 +16,8 @@
     "test:db": "node --env-file-if-exists=.env --test db/schema.test.mts",
     "auth:create-admin": "node --env-file-if-exists=.env server/auth/create-admin.mts",
     "test:auth": "node --env-file-if-exists=.env --test server/auth/auth.test.mts",
-    "test:catalog": "node --env-file-if-exists=.env --test server/catalog/catalog.test.mts"
+    "test:catalog": "node --env-file-if-exists=.env --test server/catalog/catalog.test.mts",
+    "test:shop": "node --env-file-if-exists=.env --test server/shop/shop.test.mts"
   },
   "private": true,
   "packageManager": "npm@11.16.0",

@@ -221,5 +221,5 @@ export const authErrorHandler: ErrorRequestHandler = (error: unknown, _req, res,
   if (error && typeof error === 'object' && 'status' in error && error.status === 413) {
     return res.status(413).json({ message: 'Dữ liệu gửi lên quá lớn.' });
   }
-  return res.status(503).json({ message: 'Dịch vụ tài khoản đang gián đoạn. Hãy thử lại sau.' });
+  return res.status(503).json({ message: 'Dịch vụ đang gián đoạn. Hãy thử lại sau.' });
 };

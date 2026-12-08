@@ -3,6 +3,7 @@ import { adminGuard, accountGuard } from './account/access';
 import { resolveCatalog, resolveHome, resolveProduct } from './storefront/catalog-client';
 
 const authForm = () => import('./account/auth-form').then((module) => module.AuthForm);
+const orderPage = () => import('./shop/order-page').then((module) => module.OrderPage);
 
 export const routes: Routes = [
   {
@@ -66,5 +67,27 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () => import('./account/admin').then((module) => module.Admin),
   },
+  {
+    path: 'gio-hang',
+    title: 'Giỏ hàng | Thu Thủy',
+    loadComponent: () => import('./shop/cart-page').then((module) => module.CartPage),
+  },
+  {
+    path: 'thanh-toan',
+    title: 'Đặt hàng | Thu Thủy',
+    loadComponent: () => import('./shop/checkout').then((module) => module.Checkout),
+  },
+  {
+    path: 'don-hang',
+    title: 'Đơn hàng | Thu Thủy',
+    loadComponent: () => import('./shop/order-history').then((module) => module.OrderHistory),
+  },
+  {
+    path: 'don-hang/:code/hoa-don',
+    title: 'Hóa đơn | Thu Thủy',
+    data: { invoice: true },
+    loadComponent: orderPage,
+  },
+  { path: 'don-hang/:code', title: 'Chi tiết đơn hàng | Thu Thủy', loadComponent: orderPage },
   { path: '**', redirectTo: '' },
 ];

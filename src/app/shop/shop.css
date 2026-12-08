@@ -1,0 +1,261 @@
+﻿.shop-page {
+  padding-top: 1.15rem;
+  max-width: 74rem;
+}
+
+.shop-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin: 1.5rem 0 1.35rem;
+}
+
+.shop-layout {
+  display: grid;
+  align-items: start;
+  gap: 1.15rem;
+}
+
+.shop-panel {
+  min-width: 0;
+  padding: clamp(0.85rem, 2.5vw, 1.55rem);
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.shop-panel h2,
+.receipt-delivery h3 {
+  margin: 0 0 0.85rem;
+  font: 400 clamp(1.35rem, 3vw, 1.8rem) / 1.13 var(--font-display);
+}
+
+.order-summary {
+  border-top: 2px solid var(--gold);
+  background: var(--ivory);
+}
+
+.shop-panel label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 620;
+}
+
+.shop-panel input,
+.shop-panel select,
+.shop-panel textarea {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--gold);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--ink);
+  font: 400 1rem / 1.35 var(--font-body);
+}
+
+.shop-panel textarea {
+  resize: vertical;
+}
+
+.shop-panel input.ng-touched.ng-invalid {
+  border-color: var(--error);
+}
+
+.delivery-fields {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+}
+
+.checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+.store-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.secondary-button {
+  background: var(--white);
+  color: var(--bronze);
+}
+
+.shop-error {
+  color: var(--error);
+}
+
+.shop-hint {
+  color: var(--bronze);
+  font-size: 0.88rem;
+}
+
+.cart-line,
+.checkout-items li,
+.totals div {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.65rem;
+}
+
+.cart-line {
+  flex-wrap: wrap;
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.cart-line:last-child {
+  padding-bottom: 0;
+}
+
+.cart-line p {
+  margin: 0.25rem 0;
+}
+
+.item-name {
+  font: 400 1.2rem / 1.2 var(--font-display);
+  text-underline-offset: 0.2em;
+}
+
+.text-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bronze);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cart-quantity {
+  display: grid;
+  justify-items: end;
+  gap: 0.4rem;
+}
+
+.quantity-controls {
+  display: grid;
+  grid-template-columns: 44px minmax(2.25rem, auto) 44px;
+  border: 1px solid var(--line);
+}
+
+.quantity-controls button,
+.quantity-controls span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 0.3rem;
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.quantity-controls span {
+  border-inline: 1px solid var(--line);
+}
+
+.quantity-controls button:not(:disabled) {
+  cursor: pointer;
+}
+
+.quantity-controls button:disabled {
+  opacity: 0.5;
+}
+
+.totals {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.8rem 0;
+}
+
+.totals div {
+  padding-block: 0.3rem;
+}
+
+.totals dd {
+  margin: 0;
+  text-align: end;
+}
+
+.totals .total {
+  margin-top: 0.45rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+
+.checkout-items,
+.order-history {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.checkout-items li {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-history li {
+  border-bottom: 1px solid var(--line);
+}
+
+.order-history a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.6rem;
+  padding: 0.8rem 0.2rem;
+  text-decoration: none;
+}
+
+.order-history a:hover .order-code {
+  text-decoration: underline;
+}
+
+.order-history time,
+.receipt time,
+.tracking time,
+.invoice-table small {
+  color: var(--bronze);
+  font-size: 0.86rem;
+}
+
+.order-code {
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.order-status {
+  margin: 0;
+  color: var(--bronze);
+  font-weight: 650;
+}
+
+@media (min-width: 720px) {
+  .shop-layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .delivery-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wide-field {
+    grid-column: 1 / -1;
+  }
+
+  .order-history a {
+    grid-template-columns: 1.2fr 1fr 1fr auto;
+  }
+}

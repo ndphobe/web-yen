@@ -20,6 +20,7 @@
     <div class="account-grid">
       <section class="account-section">
         <h2>Thông tin cá nhân</h2>
+        <a routerLink="/don-hang">Lịch sử đơn hàng</a>
         <form #profileForm="ngForm" (ngSubmit)="saveProfile(profileForm)">
           <label>Email <input type="email" [value]="user.email" readonly /></label>
           <label

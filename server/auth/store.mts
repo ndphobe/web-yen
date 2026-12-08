@@ -2,6 +2,8 @@ import { and, eq, gt, lte, or } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 import { authSessions, users } from '../../db/schema.mts';
 import { db } from '../database.mts';
+import { mergeGuestCart } from '../shop/cart.mts';
+import { guestDigest } from '../shop/guest.mts';
 import {
   cookieOptions,
   digest,
@@ -50,13 +52,15 @@ export async function issueSession(
 ) {
   const token = newToken();
   const oldTokenHash = sessionDigest(req);
+  const guest = guestDigest(req);
   const issued = await db().transaction(async (tx) => {
     const [user] = await tx
       .select({ active: users.active, hash: users.passwordHash })
       .from(users)
       .where(eq(users.id, userId))
-      .for('update');
+      .for('no key update');
     if (!user?.active || (passwordHash !== undefined && user.hash !== passwordHash)) return false;
+    if (guest) await mergeGuestCart(tx, userId, guest);
     await tx
       .delete(authSessions)
       .where(

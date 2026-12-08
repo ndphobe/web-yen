@@ -134,6 +134,21 @@ dd {
   padding-bottom: 0.75rem;
 }
 
+.purchase-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.secondary-purchase {
+  background: var(--white);
+  color: var(--bronze);
+}
+
+.secondary-purchase:hover {
+  background: var(--ivory);
+}
+
 .detail-state {
   margin-top: 1rem;
 }

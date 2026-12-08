@@ -1,6 +1,6 @@
 ﻿# Yến sào Thu Thủy
 
-Website thương mại điện tử tiếng Việt cho cửa hàng yến sào Thu Thủy. Checkpoint hiện tại có trang chủ, danh mục, trang chi tiết sản phẩm và khu vực tài khoản.
+Website thương mại điện tử tiếng Việt cho cửa hàng yến sào Thu Thủy. Bản demo có storefront, tài khoản, giỏ hàng, đặt hàng và hóa đơn đơn hàng có thể in.
 
 ## Chạy local
 
@@ -67,6 +67,15 @@ Khi PostgreSQL và Mailpit sẵn sàng, chạy `npm run build` rồi `npm run te
 - Bản SSR của chi tiết sản phẩm có metadata, Open Graph và dữ liệu có cấu trúc Product. `APP_ORIGIN` đặt địa chỉ công khai dùng cho canonical khi triển khai.
 - Ảnh trong `public/images/storefront/` được tạo để minh họa và dùng chung theo danh mục khi chưa có ảnh sản phẩm riêng. Giá và số lượng của storefront đọc từ PostgreSQL.
 - Sau khi seed dữ liệu demo và build, chạy `npm run test:catalog` để kiểm tra API danh mục, phân trang, tồn kho và HTML SSR.
+
+### Giỏ hàng, đặt hàng và hóa đơn
+
+- Từ trang chi tiết, chọn **Thêm vào giỏ hàng** để gom sản phẩm hoặc **Mua ngay** để đặt riêng sản phẩm đang xem. Khách dùng giỏ theo phiên trình duyệt. Khi đăng nhập, sản phẩm trong giỏ phiên được gộp vào giỏ tài khoản và kiểm tra tồn kho lại trước khi đặt.
+- Điền tỉnh/thành rồi bấm **Tính phí và tổng tiền**. Bản demo áp mức nội thành cho địa chỉ nhập tỉnh/thành TP.HCM và áp mức toàn quốc cho các tỉnh/thành còn lại. Phí hiện hành được đọc từ PostgreSQL.
+- Khi bấm **Đặt hàng**, máy chủ kiểm tra lại giá, phí và tồn kho. Nếu số tiền thay đổi, cập nhật tổng tiền trước khi xác nhận lại. Tạo đơn thành công giữ hàng bằng cách trừ tồn kho và đặt trạng thái **Chờ thanh toán**. Cổng thanh toán VietQR và mã giảm giá thuộc các checkpoint tiếp theo.
+- Mở `/don-hang` hoặc mục **Lịch sử đơn hàng** trong tài khoản để theo dõi. Đơn của khách xuất hiện trên cùng trình duyệt trong thời hạn cookie phiên 30 ngày. Đơn tạo khi đã đăng nhập có thể xem lại từ thiết bị khác sau khi đăng nhập.
+- Trong chi tiết đơn, chọn **Xem hóa đơn** rồi **In hóa đơn**. Hộp thoại in của trình duyệt cũng hỗ trợ lưu PDF nếu máy có tùy chọn đó.
+- Chạy `npm run build` rồi `npm run test:shop` để kiểm tra luồng mua hàng. Bài test dùng một database tạm qua cùng kết nối PostgreSQL, nên tài khoản dùng cho test cần quyền tạo database.
 
 ## Kiến trúc và giả định
 

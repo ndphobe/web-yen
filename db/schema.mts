@@ -242,6 +242,8 @@ export const orders = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     code: text().notNull().unique(),
     userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    guestSessionHash: text('guest_session_hash'),
+    checkoutKey: uuid('checkout_key').unique(),
     shippingMethodId: uuid('shipping_method_id').references(() => shippingMethods.id, {
       onDelete: 'set null',
     }),
@@ -263,6 +265,7 @@ export const orders = pgTable(
   },
   (table) => [
     index('orders_user_created_idx').on(table.userId, table.createdAt),
+    index('orders_guest_created_idx').on(table.guestSessionHash, table.createdAt),
     index('orders_status_created_idx').on(table.status, table.createdAt),
     check(
       'orders_valid_totals',

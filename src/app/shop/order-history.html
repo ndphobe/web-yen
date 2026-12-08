@@ -1,0 +1,32 @@
+<main class="store-container shop-page">
+  <nav class="store-breadcrumb" aria-label="Đường dẫn">
+    <a routerLink="/">Trang chủ</a><span aria-current="page">Đơn hàng</span>
+  </nav>
+  <div class="shop-heading"><h1 class="store-heading">Đơn hàng</h1></div>
+  @if (error()) {
+    <p class="shop-error" role="alert">{{ error() }}</p>
+  } @else if (orders(); as list) {
+    @if (list.length > 0) {
+      <ul class="order-history">
+        @for (order of list; track order.code) {
+          <li>
+            <a [routerLink]="['/don-hang', order.code]">
+              <span class="order-code">{{ order.code }}</span>
+              <time [attr.datetime]="order.createdAt">{{ date(order.createdAt) }}</time>
+              <span class="order-status">{{ status[order.status] }}</span>
+              <strong>{{ price(order.totalVnd) }}</strong>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="store-state">
+        <p>Chưa có đơn hàng trong tài khoản hoặc phiên này.</p>
+        <a class="store-link" routerLink="/san-pham">Xem sản phẩm</a>
+        <a class="store-link" routerLink="/dang-nhap">Đăng nhập</a>
+      </div>
+    }
+  } @else {
+    <p role="status">Đang tải đơn hàng…</p>
+  }
+</main>

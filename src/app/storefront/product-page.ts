@@ -9,11 +9,14 @@ import {
   PLATFORM_ID,
   REQUEST,
   REQUEST_CONTEXT,
+  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { CatalogResult, ProductDetail, StorefrontContext } from '../../../shared/catalog.mts';
+import { authMessage } from '../account/access';
+import { ShopApi } from '../shop/shop-api';
 import { formatVnd } from './money';
 
 const schema = 'https://schema.org';
@@ -29,6 +32,7 @@ export class ProductPage {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly shop = inject(ShopApi);
   private readonly request = inject(REQUEST, { optional: true });
   private readonly context = inject(REQUEST_CONTEXT, {
     optional: true,
@@ -48,6 +52,12 @@ export class ProductPage {
   );
   protected readonly selected = linkedSignal(() => this.product()?.image);
   protected readonly price = formatVnd;
+  protected readonly adding = signal(false);
+  protected readonly cartNotice = linkedSignal(() => ({
+    slug: this.product()?.slug,
+    message: '',
+    error: false,
+  }));
 
   constructor() {
     effect((cleanup) => {
@@ -134,5 +144,22 @@ export class ProductPage {
     const input = event.target as HTMLInputElement;
     this.updateQuantity(input.valueAsNumber);
     input.value = String(this.quantity());
+  }
+
+  protected async addToCart(product: ProductDetail) {
+    if (this.adding()) return;
+    this.adding.set(true);
+    try {
+      await this.shop.add({ slug: product.slug, quantity: this.quantity() });
+      this.cartNotice.set({
+        slug: product.slug,
+        message: 'Đã thêm sản phẩm vào giỏ.',
+        error: false,
+      });
+    } catch (error) {
+      this.cartNotice.set({ slug: product.slug, message: authMessage(error), error: true });
+    } finally {
+      this.adding.set(false);
+    }
   }
 }

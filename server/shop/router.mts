@@ -1,0 +1,87 @@
+import { Router, type Request, type Response } from 'express';
+import { z } from 'zod';
+import { AuthError, emailInput, tokenInput } from '../auth/security.mts';
+import { getSessionUser } from '../auth/store.mts';
+import { changeCart, databaseInt, viewCart } from './cart.mts';
+import { ensureGuest, guestDigest } from './guest.mts';
+import { listOrders, ownerOf, placeOrder, quoteOrder, readOrder, type Shopper } from './orders.mts';
+
+const slugInput = z
+  .string()
+  .max(150)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const quantityInput = z.number().int().min(1).max(databaseInt);
+const itemInput = z.strictObject({ slug: slugInput, quantity: quantityInput });
+const field = z.string().normalize().trim().min(1).max(100);
+const provinceInput = z.strictObject({ province: field, item: itemInput.optional() });
+const orderInput = provinceInput.extend({
+  recipientName: field.min(2),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(?:0|\+84)[0-9]{9}$/),
+  email: z
+    .string()
+    .trim()
+    .pipe(z.union([emailInput, z.literal('')]))
+    .default(''),
+  district: field,
+  ward: field,
+  streetAddress: z.string().normalize().trim().min(3).max(200),
+  note: z.string().normalize().trim().max(500).default(''),
+  quoteId: tokenInput,
+  checkoutKey: z.uuid(),
+});
+
+async function currentShopper(req: Request): Promise<Shopper> {
+  const user = await getSessionUser(req);
+  return { userId: user?.id, guestHash: guestDigest(req) };
+}
+
+async function cartForWrite(req: Request, res: Response) {
+  const shopper = await currentShopper(req);
+  return ownerOf(shopper) ?? { sessionHash: ensureGuest(req, res) };
+}
+
+export const shopRouter = Router();
+shopRouter.get('/cart', async (req, res) =>
+  res.json(await viewCart(ownerOf(await currentShopper(req)))),
+);
+shopRouter.post('/cart', async (req, res) => {
+  const { slug, quantity } = itemInput.parse(req.body);
+  return res.json(await changeCart(await cartForWrite(req, res), slug, quantity, 'add'));
+});
+shopRouter.patch('/cart/:slug', async (req, res) => {
+  const slug = slugInput.parse(req.params.slug);
+  const { quantity } = z.strictObject({ quantity: quantityInput }).parse(req.body);
+  const owner = ownerOf(await currentShopper(req));
+  if (!owner) throw new AuthError(404, 'Không tìm thấy giỏ hàng.');
+  return res.json(await changeCart(owner, slug, quantity, 'set'));
+});
+shopRouter.delete('/cart/:slug', async (req, res) => {
+  const slug = slugInput.parse(req.params.slug);
+  const owner = ownerOf(await currentShopper(req));
+  return res.json(owner ? await changeCart(owner, slug, 0, 'remove') : await viewCart());
+});
+shopRouter.post('/quote', async (req, res) => {
+  const { province, item } = provinceInput.parse(req.body);
+  return res.json(await quoteOrder(await cartForWrite(req, res), province, item));
+});
+shopRouter.post('/orders', async (req, res) => {
+  const input = orderInput.parse(req.body);
+  const shopper = await currentShopper(req);
+  const owner = ownerOf(shopper);
+  if (!owner) throw new AuthError(409, 'Hãy cập nhật tổng tiền trước khi đặt hàng.');
+  const { code, created } = await placeOrder(shopper, owner, input);
+  return res.status(created ? 201 : 200).json({ code });
+});
+shopRouter.get('/orders', async (req, res) =>
+  res.json(await listOrders(await currentShopper(req))),
+);
+shopRouter.get('/orders/:code', async (req, res) => {
+  const code = z
+    .string()
+    .regex(/^[A-Za-z0-9-]{1,64}$/)
+    .parse(req.params.code);
+  return res.json(await readOrder(await currentShopper(req), code));
+});
