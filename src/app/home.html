@@ -1,7 +1,111 @@
-﻿<main class="welcome">
-  <div class="invitation">
-    <h1>Yến sào <span>Thu Thủy</span></h1>
-    <p>Cửa hàng trực tuyến đang được chuẩn bị. Bạn có thể liên hệ Thu Thủy qua Zalo.</p>
-    <a class="zalo" href="https://zalo.me/0931140325">Nhắn Zalo</a>
+﻿<main>
+  <section class="hero" aria-labelledby="home-title">
+    <div class="store-container hero-inner">
+      <div class="hero-copy">
+        <h1 id="home-title">Yến sào <span>Thu Thủy</span></h1>
+        <p>Tổ yến, yến chưng và những hộp quà dành cho người bạn trân quý.</p>
+        <a class="store-button" routerLink="/san-pham">Khám phá sản phẩm</a>
+      </div>
+      <figure class="hero-image">
+        <img
+          src="/images/storefront/yen-thu-thuy.webp"
+          width="1500"
+          height="844"
+          alt="Tổ yến trên đĩa gốm trắng ngà cạnh hũ thủy tinh nắp vàng"
+          fetchpriority="high"
+        />
+        <figcaption>Ảnh minh họa</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="assurances" aria-label="Cam kết của cửa hàng">
+    <div class="store-container assurance-grid">
+      <p><strong>Quy cách rõ ràng</strong><span>Xem trọng lượng và mô tả từng sản phẩm</span></p>
+      <p>
+        <strong>Tồn kho công khai</strong><span>Kiểm tra sản phẩm còn hàng trước khi chọn</span>
+      </p>
+      <p>
+        <strong>Hỗ trợ trực tiếp</strong><span>Trao đổi với Thu Thủy qua Zalo hoặc điện thoại</span>
+      </p>
+    </div>
+  </section>
+
+  @if (catalog.status === 'ok') {
+    <section class="store-container home-section" aria-labelledby="category-heading">
+      <h2 class="store-heading" id="category-heading">Danh mục sản phẩm</h2>
+      <div class="category-grid">
+        @for (category of catalog.value.categories; track category.slug) {
+          <a
+            class="category-link"
+            routerLink="/san-pham"
+            [queryParams]="{ category: category.slug }"
+          >
+            <img
+              [src]="category.image.url"
+              [alt]="category.image.alt"
+              width="720"
+              height="720"
+              loading="lazy"
+              decoding="async"
+            />
+            <span>{{ category.name }}</span>
+          </a>
+        } @empty {
+          <p>Cửa hàng đang cập nhật danh mục.</p>
+        }
+      </div>
+    </section>
+
+    <section class="store-container home-section" aria-labelledby="featured-heading">
+      <div class="section-heading">
+        <h2 class="store-heading" id="featured-heading">Sản phẩm nổi bật</h2>
+        <a class="store-link" routerLink="/san-pham">Xem tất cả sản phẩm</a>
+      </div>
+      <div class="product-grid">
+        @for (product of catalog.value.featured; track product.slug) {
+          <app-product-card [product]="product" />
+        } @empty {
+          <p>Cửa hàng đang cập nhật sản phẩm nổi bật.</p>
+        }
+      </div>
+      <p class="image-note">Ảnh sản phẩm và danh mục dùng để minh họa.</p>
+    </section>
+  } @else {
+    <div class="store-container home-section">
+      <div class="store-state" role="status">
+        <p>Danh mục chưa tải được. Bạn có thể mở lại trang sản phẩm hoặc liên hệ Thu Thủy.</p>
+        <a class="store-link" routerLink="/san-pham">Mở danh mục</a>
+      </div>
+    </div>
+  }
+
+  <div class="store-container home-section home-info">
+    <section class="reviews" aria-labelledby="reviews-heading">
+      <h2 class="store-heading" id="reviews-heading">Đánh giá minh họa</h2>
+      <blockquote>
+        “Mình dễ chọn giữa yến chưng theo hũ và hộp quà vì mỗi sản phẩm đều có ghi rõ quy cách.”
+      </blockquote>
+      <p>Ví dụ hiển thị đánh giá</p>
+    </section>
+
+    <section class="faqs" aria-labelledby="faq-heading">
+      <h2 class="store-heading" id="faq-heading">Câu hỏi thường gặp</h2>
+      <details>
+        <summary>Yến thô và yến tinh chế khác nhau thế nào?</summary>
+        <p>
+          Yến thô còn lông và cần làm sạch trước khi chế biến. Yến tinh chế đã được làm sạch và định
+          hình thành tai.
+        </p>
+      </details>
+      <details>
+        <summary>Xem trọng lượng và tình trạng còn hàng ở đâu?</summary>
+        <p>Trang chi tiết ghi trọng lượng, quy cách và số lượng còn hàng của từng sản phẩm.</p>
+      </details>
+      <details>
+        <summary>Liên hệ cửa hàng để hỏi về giao hàng thế nào?</summary>
+        <p>Bạn có thể gọi 0931 140 325 hoặc nhắn Zalo để hỏi về sản phẩm và khu vực giao hàng.</p>
+      </details>
+    </section>
   </div>
 </main>

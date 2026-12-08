@@ -14,6 +14,9 @@ import {
   startPrivateRoutes,
 } from '../server/auth/router.mts';
 import { getSessionUser } from '../server/auth/store.mts';
+import { catalog } from '../server/catalog/data.mts';
+import { catalogRouter } from '../server/catalog/router.mts';
+import type { StorefrontContext } from '../shared/catalog.mts';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -24,6 +27,7 @@ const privateRoutes = startPrivateRoutes();
 app.use('/api/auth', privateRoutes, authRouter);
 app.use('/api/account', privateRoutes, accountRouter);
 app.use('/api/admin', privateRoutes, adminRouter);
+app.use('/api/catalog', catalogRouter);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Không tìm thấy yêu cầu.' }));
 app.use('/api', authErrorHandler);
 
@@ -56,9 +60,10 @@ app.use(
 /**
  * Handle all other requests by rendering the Angular application.
  */
+const storefrontContext: StorefrontContext = { catalog, origin: process.env['APP_ORIGIN'] };
 app.use((req, res, next) => {
   angularApp
-    .handle(req)
+    .handle(req, storefrontContext)
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });

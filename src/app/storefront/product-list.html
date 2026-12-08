@@ -1,0 +1,134 @@
+<main class="store-container catalog">
+  <nav class="store-breadcrumb" aria-label="Đường dẫn">
+    <a routerLink="/">Trang chủ</a><span aria-current="page">Sản phẩm</span>
+  </nav>
+  <header class="catalog-title"><h1 class="store-heading">Sản phẩm</h1></header>
+
+  @let current = result();
+  @if (current.status === 'ok') {
+    @let page = current.value;
+    <form class="filters" action="/san-pham" method="get" (submit)="submit($event)">
+      <label class="search"
+        >Tìm theo tên
+        <input
+          type="search"
+          name="q"
+          placeholder="Ví dụ: yến chưng"
+          maxlength="100"
+          [value]="page.query.q"
+        />
+      </label>
+      <label
+        >Danh mục
+        <select name="category">
+          <option value="" [selected]="!page.query.category">Tất cả danh mục</option>
+          @for (category of page.categories; track category.slug) {
+            <option [value]="category.slug" [selected]="page.query.category === category.slug">
+              {{ category.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <div class="price-filters">
+        <label
+          >Giá từ (₫)
+          <input
+            name="min"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="2147483647"
+            step="1"
+            [value]="page.query.min ?? ''"
+          />
+        </label>
+        <label
+          >Giá đến (₫)
+          <input
+            name="max"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="2147483647"
+            step="1"
+            [value]="page.query.max ?? ''"
+          />
+        </label>
+      </div>
+      <label
+        >Sắp xếp
+        <select name="sort">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value" [selected]="page.query.sort === option.value">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </label>
+      <button type="submit" class="store-button">Áp dụng</button>
+    </form>
+    @if (filterError()) {
+      <p class="filter-error" role="alert">{{ filterError() }}</p>
+    }
+    <section aria-labelledby="results-heading">
+      <div class="results">
+        <h2 id="results-heading" aria-live="polite">{{ page.total }} sản phẩm</h2>
+        @if (
+          page.query.q ||
+          page.query.category ||
+          page.query.min !== undefined ||
+          page.query.max !== undefined ||
+          page.query.sort !== 'featured'
+        ) {
+          <a class="store-link" routerLink="/san-pham">Bỏ bộ lọc</a>
+        }
+      </div>
+      @if (page.products.length > 0) {
+        @if (usesIllustrations()) {
+          <p class="image-note">Các sản phẩm chưa có ảnh riêng dùng ảnh minh họa theo danh mục.</p>
+        }
+        <div class="catalog-grid">
+          @for (product of page.products; track product.slug) {
+            <app-product-card [product]="product" />
+          }
+        </div>
+        @if (page.pageCount > 1) {
+          <nav class="pagination" aria-label="Phân trang sản phẩm">
+            @if (page.query.page > 1) {
+              <a
+                class="store-link"
+                routerLink="/san-pham"
+                [queryParams]="pageParams(page.query, page.query.page - 1)"
+                >Trang trước</a
+              >
+            }
+            <span>Trang {{ page.query.page }} / {{ page.pageCount }}</span>
+            @if (page.query.page < page.pageCount) {
+              <a
+                class="store-link"
+                routerLink="/san-pham"
+                [queryParams]="pageParams(page.query, page.query.page + 1)"
+                >Trang sau</a
+              >
+            }
+          </nav>
+        }
+      } @else {
+        <div class="store-state">
+          <p>Không tìm thấy sản phẩm phù hợp. Thử đổi từ khóa hoặc khoảng giá.</p>
+          <a class="store-link" routerLink="/san-pham">Xem toàn bộ sản phẩm</a>
+        </div>
+      }
+    </section>
+  } @else {
+    <div class="store-state" role="status">
+      @if (current.status === 'invalid') {
+        <p>Bộ lọc chưa hợp lệ. Hãy kiểm tra khoảng giá và các điều kiện đã chọn.</p>
+        <a class="store-link" routerLink="/san-pham">Đặt lại bộ lọc</a>
+      } @else {
+        <p>Danh mục tạm thời chưa tải được.</p>
+        <a class="store-link" href="/san-pham">Tải lại danh mục</a>
+      }
+    </div>
+  }
+</main>

@@ -1,9 +1,7 @@
 import { and, eq, gt, lte, or } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
 import type { Request, Response } from 'express';
-import { databaseConnectionString } from '../../db/connection.mts';
 import { authSessions, users } from '../../db/schema.mts';
+import { db } from '../database.mts';
 import {
   cookieOptions,
   digest,
@@ -12,16 +10,6 @@ import {
   sessionCookieName,
   tokenInput,
 } from './security.mts';
-
-function openDatabase() {
-  return drizzle(
-    new Pool({ connectionString: databaseConnectionString(), connectionTimeoutMillis: 5000 }),
-  );
-}
-let database: ReturnType<typeof openDatabase> | undefined;
-export function db() {
-  return (database ??= openDatabase());
-}
 
 export const publicUser = {
   id: users.id,
@@ -77,13 +65,11 @@ export async function issueSession(
           and(eq(authSessions.userId, userId), lte(authSessions.expiresAt, new Date())),
         ),
       );
-    await tx
-      .insert(authSessions)
-      .values({
-        userId,
-        tokenHash: digest(token),
-        expiresAt: new Date(Date.now() + sessionDuration),
-      });
+    await tx.insert(authSessions).values({
+      userId,
+      tokenHash: digest(token),
+      expiresAt: new Date(Date.now() + sessionDuration),
+    });
     return true;
   });
   if (issued)

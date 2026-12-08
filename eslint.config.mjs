@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    files: ['db/*.{ts,mts}', 'server/**/*.mts', 'drizzle.config.ts'],
+    files: ['db/*.{ts,mts}', 'server/**/*.mts', 'shared/**/*.mts', 'drizzle.config.ts'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
   },
   {

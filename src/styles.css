@@ -34,3 +34,73 @@ a {
   outline: 2px solid var(--bronze);
   outline-offset: 4px;
 }
+
+.store-container {
+  width: min(100% - 2rem, 80rem);
+  margin-inline: auto;
+}
+
+.store-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0.65rem 1.3rem;
+  border: 1px solid var(--bronze);
+  background: var(--bronze);
+  color: var(--white);
+  font: inherit;
+  font-weight: 620;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.store-button:hover {
+  background: var(--white);
+  color: var(--bronze);
+}
+
+.store-heading {
+  margin: 0;
+  font: 400 clamp(1.95rem, 5vw, 3.4rem) / 1.08 var(--font-display);
+  text-wrap: balance;
+}
+
+.store-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--bronze);
+  text-underline-offset: 0.32em;
+}
+
+.store-state {
+  padding: clamp(1rem, 5vw, 3rem);
+  border: 1px solid var(--line);
+  background: var(--ivory);
+}
+
+.stock-state {
+  color: var(--success);
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+
+.stock-state.sold-out {
+  color: var(--warning);
+}
+
+.store-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  color: var(--bronze);
+  font-size: 0.86rem;
+}
+
+.store-breadcrumb > :not(:first-child)::before {
+  display: inline-block;
+  content: '/';
+  padding-inline-end: 0.65rem;
+  color: var(--ink);
+}

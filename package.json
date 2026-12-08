@@ -8,14 +8,15 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:Web_yen": "node --env-file-if-exists=.env dist/Web_yen/server/server.mjs",
-    "lint": "eslint src db server drizzle.config.ts --max-warnings=0",
+    "lint": "eslint src db server shared drizzle.config.ts --max-warnings=0",
     "type-check": "ngc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc -p tsconfig.db.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env db/migrate.mts",
     "db:seed": "node --env-file-if-exists=.env db/seed.mts",
     "test:db": "node --env-file-if-exists=.env --test db/schema.test.mts",
     "auth:create-admin": "node --env-file-if-exists=.env server/auth/create-admin.mts",
-    "test:auth": "node --env-file-if-exists=.env --test server/auth/auth.test.mts"
+    "test:auth": "node --env-file-if-exists=.env --test server/auth/auth.test.mts",
+    "test:catalog": "node --env-file-if-exists=.env --test server/catalog/catalog.test.mts"
   },
   "private": true,
   "packageManager": "npm@11.16.0",

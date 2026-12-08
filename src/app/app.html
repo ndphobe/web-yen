@@ -1,9 +1,43 @@
 ﻿<header class="masthead">
-  <a class="wordmark" routerLink="/">YẾN SÀO THU THỦY</a>
-  <nav aria-label="Điều hướng chính">
-    <a class="phone" href="tel:+84931140325">0931 140 325</a>
-    <a routerLink="/tai-khoan">Tài khoản</a>
-  </nav>
+  <div class="masthead-inner store-container">
+    <a class="wordmark" routerLink="/">YẾN SÀO THU THỦY</a>
+    <nav aria-label="Điều hướng chính">
+      <a
+        routerLink="/"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Trang chủ</a
+      >
+      <a routerLink="/san-pham" routerLinkActive="current" [ariaCurrentWhenActive]="true">Sản phẩm</a>
+      <a href="#lien-he">Liên hệ</a>
+    </nav>
+    <a class="account-link" routerLink="/tai-khoan">Tài khoản</a>
+  </div>
 </header>
 
+@if (ready() && router.currentNavigation()) {
+  <p class="route-loading" role="status">Đang tải trang…</p>
+}
 <router-outlet />
+
+<footer id="lien-he" class="site-footer">
+  <div class="store-container footer-inner">
+    <div>
+      <a class="wordmark" routerLink="/">YẾN SÀO THU THỦY</a>
+      <p>Liên hệ để hỏi về sản phẩm và giao hàng.</p>
+    </div>
+    <nav aria-label="Liên hệ cửa hàng">
+      <a href="tel:+84931140325">Gọi 0931 140 325</a>
+      <a href="https://zalo.me/0931140325">Nhắn Zalo</a>
+    </nav>
+  </div>
+</footer>
+@if (showMobileContact()) {
+  <a
+    class="mobile-zalo"
+    href="https://zalo.me/0931140325"
+    aria-label="Nhắn Zalo cho Yến sào Thu Thủy"
+    >Zalo</a
+  >
+}

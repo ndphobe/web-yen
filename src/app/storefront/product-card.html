@@ -1,0 +1,23 @@
+@let item = product();
+<article class="product-card">
+  <a [routerLink]="['/san-pham', item.slug]">
+    <div class="product-photo">
+      <img
+        [src]="item.image.url"
+        [alt]="item.image.alt"
+        width="640"
+        height="640"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <div class="product-caption">
+      <p class="product-category">{{ item.category.name }}</p>
+      <h3>{{ item.name }}</h3>
+      <p class="product-price">{{ price(item.priceVnd) }}</p>
+      <span class="stock-state" [class.sold-out]="item.quantity === 0">
+        {{ item.quantity > 0 ? 'Còn hàng' : 'Hết hàng' }}
+      </span>
+    </div>
+  </a>
+</article>

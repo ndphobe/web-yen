@@ -1,0 +1,149 @@
+.product-detail {
+  padding-top: 1.15rem;
+}
+
+.detail-grid {
+  display: grid;
+  gap: clamp(1.5rem, 6vw, 5.5rem);
+  margin-top: 1.25rem;
+}
+
+.main-photo {
+  margin: 0;
+  background: var(--ivory);
+  border: 1px solid var(--line);
+}
+
+.main-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.main-photo figcaption {
+  padding: 0.55rem 0.75rem;
+  color: var(--bronze);
+  font-size: 0.82rem;
+}
+
+.thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+}
+
+.thumbnails button {
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--ivory);
+  cursor: pointer;
+}
+
+.thumbnails button[aria-pressed='true'] {
+  outline: 1px solid var(--bronze);
+  outline-offset: 1px;
+}
+
+.thumbnails img {
+  display: block;
+  object-fit: cover;
+}
+
+.product-info {
+  align-self: start;
+}
+
+.detail-price {
+  margin: 0.85rem 0 1.1rem;
+  color: var(--bronze);
+  font: 700 clamp(1.55rem, 4vw, 2.1rem) / 1.1 var(--font-display);
+}
+
+.description {
+  max-width: 53ch;
+}
+
+dl {
+  margin: 1.4rem 0;
+  border-block: 1px solid var(--line);
+}
+
+dl div,
+.quantity-line,
+.subtotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+dl div {
+  padding-block: 0.65rem;
+}
+
+dl div + div {
+  border-top: 1px solid var(--line);
+}
+
+dd {
+  margin: 0;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 44px 3.5rem 44px;
+  border: 1px solid var(--gold);
+}
+
+.stepper button,
+.stepper input {
+  min-height: 44px;
+  min-width: 0;
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+}
+
+.stepper input {
+  border-inline: 1px solid var(--line);
+  appearance: textfield;
+  margin: 0;
+}
+
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.stepper button:not(:disabled) {
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  opacity: 0.5;
+}
+
+.subtotal {
+  padding-bottom: 0.75rem;
+}
+
+.detail-state {
+  margin-top: 1rem;
+}
+
+@media (min-width: 700px) {
+  .detail-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .product-info {
+    padding-block-start: 0.85rem;
+  }
+}

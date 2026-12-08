@@ -1,0 +1,107 @@
+﻿<main class="store-container product-detail">
+  @let current = result();
+  <nav class="store-breadcrumb" aria-label="Đường dẫn">
+    <a routerLink="/">Trang chủ</a>
+    <a routerLink="/san-pham">Sản phẩm</a>
+    @if (current.status === 'ok') {
+      <a routerLink="/san-pham" [queryParams]="{ category: current.value.category.slug }">{{
+        current.value.category.name
+      }}</a>
+    }
+  </nav>
+
+  @if (current.status === 'ok') {
+    @let product = current.value;
+    <article class="detail-grid">
+      <div class="gallery">
+        @if (selected(); as photo) {
+          <figure class="main-photo">
+            <img
+              [src]="photo.url"
+              [alt]="photo.alt"
+              width="720"
+              height="720"
+              fetchpriority="high"
+            />
+            @if (photo.illustration) {
+              <figcaption>Ảnh minh họa theo danh mục</figcaption>
+            }
+          </figure>
+        }
+        @if (product.images.length > 1) {
+          <div class="thumbnails" aria-label="Ảnh sản phẩm">
+            @for (image of product.images; track $index) {
+              <button
+                type="button"
+                [attr.aria-pressed]="selected() === image"
+                (click)="selected.set(image)"
+              >
+                <img [src]="image.url" [alt]="image.alt" width="64" height="64" loading="lazy" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <div class="product-info">
+        <h1 class="store-heading">{{ product.name }}</h1>
+        <p class="detail-price">{{ price(product.priceVnd) }}</p>
+        <p class="description">{{ product.description }}</p>
+        <dl>
+          <div>
+            <dt>Trọng lượng</dt>
+            <dd>{{ product.weightGrams }} g</dd>
+          </div>
+          <div>
+            <dt>Tồn kho</dt>
+            <dd class="stock-state" [class.sold-out]="product.quantity === 0">
+              {{ product.quantity > 0 ? 'Còn ' + product.quantity + ' sản phẩm' : 'Hết hàng' }}
+            </dd>
+          </div>
+        </dl>
+        @if (product.quantity > 0) {
+          <div class="quantity-line">
+            <label for="quantity">Số lượng</label>
+            <div class="stepper">
+              <button
+                type="button"
+                aria-label="Giảm số lượng"
+                [disabled]="quantity() <= 1"
+                (click)="updateQuantity(quantity() - 1)"
+              >
+                −
+              </button>
+              <input
+                id="quantity"
+                type="number"
+                min="1"
+                [max]="product.quantity"
+                step="1"
+                [value]="quantity()"
+                (change)="readQuantity($event)"
+              />
+              <button
+                type="button"
+                aria-label="Tăng số lượng"
+                [disabled]="quantity() >= product.quantity"
+                (click)="updateQuantity(quantity() + 1)"
+              >
+                +
+              </button>
+            </div>
+          </div>
+          <p class="subtotal" aria-live="polite">
+            Tiền sản phẩm <strong>{{ price(subtotal()) }}</strong>
+          </p>
+        }
+        <a class="store-button" href="https://zalo.me/0931140325">Hỏi về sản phẩm qua Zalo</a>
+      </div>
+    </article>
+  } @else {
+    <div class="store-state detail-state">
+      <h1 class="store-heading">
+        {{ current.status === 'missing' ? 'Không tìm thấy sản phẩm' : 'Chưa tải được sản phẩm' }}
+      </h1>
+      <a class="store-link" routerLink="/san-pham">Về danh mục sản phẩm</a>
+    </div>
+  }
+</main>

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard, accountGuard } from './account/access';
+import { resolveCatalog, resolveHome, resolveProduct } from './storefront/catalog-client';
 
 const authForm = () => import('./account/auth-form').then((module) => module.AuthForm);
 
@@ -7,7 +8,21 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    title: 'Yến sào Thu Thủy',
+    resolve: { storefront: resolveHome },
     loadComponent: () => import('./home').then((module) => module.Home),
+  },
+  {
+    path: 'san-pham',
+    title: 'Sản phẩm | Yến sào Thu Thủy',
+    resolve: { storefront: resolveCatalog },
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    loadComponent: () => import('./storefront/product-list').then((module) => module.ProductList),
+  },
+  {
+    path: 'san-pham/:slug',
+    resolve: { storefront: resolveProduct },
+    loadComponent: () => import('./storefront/product-page').then((module) => module.ProductPage),
   },
   {
     path: 'dang-nhap',

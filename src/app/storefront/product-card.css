@@ -1,0 +1,56 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.product-card {
+  height: 100%;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.product-card a {
+  display: block;
+  height: 100%;
+  text-decoration: none;
+}
+
+.product-photo {
+  overflow: hidden;
+  aspect-ratio: 6 / 5;
+  background: var(--ivory);
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-caption {
+  padding: clamp(0.7rem, 2vw, 1.15rem);
+}
+
+h3 {
+  margin: 0.2rem 0 0.6rem;
+  font: 400 clamp(1.2rem, 2.3vw, 1.55rem) / 1.15 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.product-card a:hover h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.product-category {
+  margin: 0;
+  color: var(--bronze);
+  font-size: 0.78rem;
+}
+
+.product-price {
+  margin: 0 0 0.35rem;
+  font-weight: 660;
+}

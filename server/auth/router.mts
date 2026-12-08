@@ -16,7 +16,8 @@ import {
   tokenInput,
   verifyPassword,
 } from './security.mts';
-import { db, getSessionUser, issueSession, publicUser, sessionDigest } from './store.mts';
+import { db } from '../database.mts';
+import { getSessionUser, issueSession, publicUser, sessionDigest } from './store.mts';
 
 export const authRouter = express.Router();
 export const accountRouter = express.Router();

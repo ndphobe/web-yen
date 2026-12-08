@@ -2,7 +2,7 @@ import { and, eq, gt } from 'drizzle-orm';
 import nodemailer from 'nodemailer';
 import { authSessions, passwordResetTokens, users } from '../../db/schema.mts';
 import { digest, hashPassword, newToken } from './security.mts';
-import { db } from './store.mts';
+import { db } from '../database.mts';
 
 export function resetEnabled(): boolean {
   return Boolean(process.env['SMTP_HOST'] && process.env['SMTP_FROM']);

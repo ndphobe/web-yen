@@ -1,48 +1,213 @@
-﻿.welcome {
+﻿.hero {
+  background: #f5eee0;
+}
+
+.hero-inner {
   display: grid;
-  place-items: center;
-  padding: clamp(1.25rem, 7vw, 6rem);
-  min-height: min(42rem, 80svh);
+  align-items: stretch;
 }
 
-.invitation {
-  width: min(100%, 65rem);
-  padding: clamp(2rem, 8vw, 6rem) clamp(1rem, 5vw, 4rem);
-  border: 1px solid var(--gold);
-  border-radius: 50% 50% 0 0 / 2.5rem 2.5rem 0 0;
-  background: var(--ivory);
-  text-align: center;
+.hero-copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding: clamp(2.5rem, 7vw, 6.25rem) 0;
 }
 
-h1 {
+.hero h1 {
   margin: 0;
-  font: 400 clamp(2.45rem, 9vw, 6.75rem) / 1.08 var(--font-display);
-  text-wrap: balance;
+  font: 400 clamp(3rem, 8.5vw, 7rem) / 0.98 var(--font-display);
+  letter-spacing: -0.045em;
 }
 
-h1 span {
-  display: inline-block;
+.hero h1 span {
+  display: block;
 }
 
-p {
-  max-width: 34ch;
-  margin: 1.5rem auto;
+.hero p {
+  max-width: 32ch;
+  margin: 1.35rem 0;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
 }
 
-.zalo {
-  display: inline-flex;
-  min-height: 44px;
+.hero-image {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+}
+
+.hero-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+  object-position: 69% center;
+}
+
+.hero-image figcaption {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.2rem 0.45rem;
+  background: var(--white);
+  font-size: 0.72rem;
+}
+
+.assurances {
+  border-block: 1px solid var(--line);
+}
+
+.assurance-grid {
+  display: grid;
+  gap: 0;
+}
+
+.assurance-grid p {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0.85rem 0;
+}
+
+.assurance-grid p + p {
+  border-top: 1px solid var(--line);
+}
+
+.assurance-grid strong {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+}
+
+.assurance-grid span,
+.image-note,
+.reviews p {
+  color: var(--bronze);
+  font-size: 0.86rem;
+}
+
+.home-section {
+  margin-top: clamp(2.75rem, 7vw, 5.5rem);
+}
+
+.section-heading {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0.65rem 1.4rem;
-  border: 1px solid var(--bronze);
-  background: var(--bronze);
-  color: var(--white);
-  font-weight: 600;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+
+.category-grid,
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.65rem, 2vw, 1.25rem);
+  margin-top: 1.2rem;
+}
+
+.category-link {
+  display: block;
+  border: 1px solid var(--line);
+  background: var(--ivory);
   text-decoration: none;
 }
 
-.zalo:hover {
-  background: var(--white);
-  color: var(--bronze);
+.category-link img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.category-link span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.6rem;
+  color: var(--ink);
+  font: 400 clamp(1.05rem, 2vw, 1.4rem) / 1.1 var(--font-display);
+}
+
+.category-link:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.home-info {
+  display: grid;
+  gap: clamp(2rem, 7vw, 5rem);
+}
+
+.reviews {
+  padding: clamp(1.1rem, 4vw, 2.5rem);
+  border-top: 2px solid var(--gold);
+  background: var(--ivory);
+}
+
+.reviews blockquote {
+  max-width: 27ch;
+  margin: 1.15rem 0;
+  font: 400 clamp(1.15rem, 2vw, 1.6rem) / 1.4 var(--font-display);
+}
+
+.faqs details {
+  border-bottom: 1px solid var(--line);
+}
+
+.faqs h2 {
+  margin-bottom: 0.6rem;
+}
+
+.faqs summary {
+  padding: 0.9rem 0;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.faqs details p {
+  margin: 0 0 1rem;
+}
+
+@media (min-width: 690px) {
+  .hero-inner {
+    grid-template-columns: 5fr 7fr;
+    min-height: clamp(26rem, 40vw, 42rem);
+  }
+
+  .hero-copy {
+    padding-inline-end: 1.25rem;
+  }
+
+  .hero-image img {
+    position: absolute;
+    inset: 0;
+  }
+
+  .assurance-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    text-align: center;
+  }
+
+  .assurance-grid p {
+    padding: 1rem 0.65rem;
+  }
+
+  .assurance-grid p + p {
+    border-top: 0;
+    border-inline-start: 1px solid var(--line);
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .home-info {
+    grid-template-columns: 0.95fr 1.3fr;
+  }
 }

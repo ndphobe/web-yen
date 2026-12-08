@@ -47,7 +47,7 @@
 - Thêm migrations cho phiên đăng nhập, mã khôi phục mật khẩu và liên kết tài khoản Google. Mật khẩu băm scrypt, mã phiên và mã khôi phục được lưu dạng băm, cookie phiên đặt HttpOnly và bật Secure trên HTTPS.
 - Tích hợp Google OAuth với PKCE, state, nonce và kiểm tra ID token. Đăng nhập với tài khoản Google thật cần cấu hình OAuth client. Mailpit phục vụ gửi thư khôi phục trên máy local.
 - Tệp chính `server/auth/`, `src/app/account/`, `db/schema.mts`, `db/migrations/0001_account_authentication.sql`, `src/server.ts`, `compose.yaml`, `.env.example`, `README.md` và cấu hình npm, Angular, TypeScript, ESLint.
-- Commit `feat: add authentication and account access`. Lấy SHA checkpoint hiện tại bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
+- Commit `c35f5b5319c76216519a6b8156ad1be88df68268` (`feat: add authentication and account access`).
 
 | Lệnh hoặc phạm vi | Kết quả |
 | --- | --- |
@@ -59,8 +59,46 @@
 | `npm start` | Đã kiểm tra dev server phục vụ API xác thực. |
 | `npm audit --omit=dev` | 0 cảnh báo trong dependency production. |
 
+- Google OAuth mới được kiểm tra bước chuyển hướng bằng cấu hình thử. Kiểm thử với tài khoản Google thật cần OAuth client và redirect URI theo README. Giới hạn thử đăng nhập hiện lưu trong từng tiến trình Express.
+
+## Giai đoạn 4 · Trang cửa hàng
+
+- Trang chủ có banner, danh mục, sản phẩm nổi bật, thông tin cam kết, đánh giá minh họa, FAQ và liên hệ. Trang danh mục tìm kiếm có dấu hoặc không dấu, lọc nhóm và khoảng giá, sắp xếp, phân trang 8 sản phẩm mỗi trang và hiển thị tồn kho.
+- Chi tiết sản phẩm hiển thị ảnh, mô tả, trọng lượng, giá, tồn kho, số lượng và phép tính tiền sản phẩm. SSR đọc PostgreSQL và trả metadata, Open Graph, canonical, Product JSON-LD và HTTP 404 khi thiếu sản phẩm.
+- Tệp chính `server/catalog/`, `server/database.mts`, `shared/catalog.mts`, `src/app/storefront/`, `src/app/home.*`, `public/images/storefront/`, cấu hình route Angular, Express, npm và README.
+- Commit `feat: add storefront catalog and product pages`. Lấy SHA checkpoint hiện tại bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
+
+| Lệnh hoặc phạm vi | Kết quả |
+| --- | --- |
+| `npm run lint`, `npm run type-check`, `npm run build` | Đạt. |
+| `npm test -- --watch=false`, `npm run test:db`, `npm run test:auth` | 2 test Angular, 3 test PostgreSQL và kiểm thử tích hợp xác thực đạt. |
+| `npm run test:catalog` | Đạt trên dữ liệu demo, gồm lọc, phân trang, giá, tồn kho, ảnh WebP, metadata, JSON-LD và HTTP 404. |
+| Chrome ở 390, 768 và 1440 px | Kiểm tra trang chủ, danh mục, chi tiết, kết hợp bộ lọc và cập nhật số lượng. |
+| Dev server Angular | Đọc được PostgreSQL và render metadata trang chi tiết qua SSR. |
+
+### Ảnh minh họa
+
+Ảnh tạo bằng ImageGen tích hợp, lưu dưới `public/images/storefront/` ở định dạng WebP. Prompt đã dùng:
+
++- `yen-thu-thuy.webp`
+  Use case: ads-marketing. Horizontal luxury Vietnamese bird's nest ecommerce banner photograph. On the right half, one deep warm-ivory porcelain plate supports two authentic dried edible swiftlet bird nest cups made of densely interlaced wispy translucent cream strands (not a twig nest, no eggs), beside a single plain small cylindrical glass preserve jar with brushed pale-gold lid, slightly behind. Styled on warmly lit pale limestone and ivory linen with an elegant folded edge. Warm photographic editorial lighting from upper right, crisp textures, natural shadows, studio quality. Balanced closeup with the product cluster centered toward the right and usable ivory negative space in the left third. Cropping safe at all outer edges. No text, no labels, no logo, no watermark, no people, no props beyond described.
+
+- `yen-tho.webp`
+  Use case: product-mockup. Square ecommerce photograph of two small unprocessed edible swiftlet bird's nest cups made of fine tangled ivory strands with sparse fine dark feather flecks. Centered on a cream ceramic plate against pale warm stone, camera at a gentle 35 degree overhead angle, soft right daylight, authentic food editorial detail. Spacious boundaries for cropping, no eggs, twigs, labels, text, or watermarks.
+
+- `yen-tinh-che.webp`
+  Use case: product-mockup. Square ecommerce photograph of two cleaned and reshaped Vietnamese edible bird's nest cups, pale ivory translucent threads tightly layered into rounded cup shapes, without feather flecks. Centered on warm off-white handmade ceramic against pale sand limestone, camera at a gentle 35 degree overhead angle, soft right daylight, authentic food editorial detail. Spacious boundaries. No eggs, twigs, labels, text, or watermarks.
+
+- `yen-rut-long.webp`
+  Use case: product-mockup. Square ecommerce photograph of one hand-cleaned intact edible swiftlet bird's nest cup, a thin irregular crescent formed from densely interlaced ivory translucent wisps and upright fibrous edges, one small flake beside it. Centered on a warm off-white stoneware dish against pale warm stone background, camera at a gentle 35 degree overhead angle, soft right daylight. Spacious boundaries. No eggs, twigs, labels, text, or watermarks.
+
+- `yen-chung-san.webp`
+  Use case: product-mockup. Square ecommerce photograph of two petite squat plain glass jars of Vietnamese ready-to-eat bird's nest dessert, showing delicate translucent white bird's nest strands suspended in clear pale-gold liquid. Simple brushed champagne-gold lids; no labels. Centered on a pale limestone slab, off-white background, soft right daylight, gentle shadow. Spacious boundaries. No text, no watermark, no spoon.
+
+- `set-qua-tang.webp`
+  Use case: product-mockup. Square ecommerce photograph of a small open premium ivory presentation box with unprinted champagne-satin interior containing six squat glass jars with brushed gold lids of Vietnamese bird's nest dessert. A plain pale gold fabric ribbon lies beside the box. Centered on pale limestone, warm ivory background, soft right daylight and restrained fine-food editorial art direction. Spacious boundaries. No text, no branding, no logos, no watermark.
+
 ### Việc tiếp theo
 
-- Sau khi người dùng xác nhận, xây storefront đọc sản phẩm demo từ PostgreSQL, trang danh mục và trang chi tiết sản phẩm.
-- Google OAuth mới được kiểm tra bước chuyển hướng bằng cấu hình thử. Kiểm thử với tài khoản Google thật cần OAuth client và redirect URI theo README. Giới hạn thử đăng nhập hiện lưu trong từng tiến trình Express.
+- Sau khi người dùng xác nhận, triển khai giỏ hàng, checkout, phí giao hàng, tạo đơn từ giá máy chủ, lịch sử và trang hóa đơn có thể in. Thêm “Thêm vào giỏ hàng” và “Mua ngay” vào trang chi tiết khi nối giỏ hàng.
 - Khi tiếp tục ở session mới, chạy `git pull origin main` và `git status`, sau đó đọc `README.md`, `package.json` và tệp này.

@@ -12,7 +12,8 @@ import {
   requestOrigin,
   tokenInput,
 } from './security.mts';
-import { db, issueSession } from './store.mts';
+import { db } from '../database.mts';
+import { issueSession } from './store.mts';
 
 const callback = '/api/auth/google/callback';
 const flowInput = z.tuple([tokenInput, tokenInput, tokenInput]);

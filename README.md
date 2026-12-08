@@ -1,17 +1,16 @@
 ﻿# Yến sào Thu Thủy
 
-Website thương mại điện tử tiếng Việt cho cửa hàng yến sào Thu Thủy. Checkpoint hiện tại có trang giới thiệu, liên hệ và khu vực tài khoản.
+Website thương mại điện tử tiếng Việt cho cửa hàng yến sào Thu Thủy. Checkpoint hiện tại có trang chủ, danh mục, trang chi tiết sản phẩm và khu vực tài khoản.
 
 ## Chạy local
 
-Môi trường đã kiểm tra dùng Node.js 24 và npm 11. Để dùng tài khoản, thiết lập PostgreSQL và Mailpit ở mục bên dưới trước. Trong PowerShell, tại thư mục dự án, chạy:
+Môi trường đã kiểm tra dùng Node.js 24 và npm 11. Cài dependencies trong PowerShell tại thư mục dự án, sau đó thiết lập PostgreSQL ở mục bên dưới:
 
 ```powershell
 npm ci
-npm start
 ```
 
-Mở http://localhost:4200. Giữ terminal của `npm start` mở để Angular tự tải lại khi mã thay đổi. Chạy các lệnh kiểm tra trong terminal thứ hai hoặc nhấn `Ctrl+C` để dừng máy chủ.
+Chạy `npm start` và mở http://localhost:4200. Giữ terminal này mở để Angular tự tải lại khi mã thay đổi. Chạy các lệnh kiểm tra trong terminal thứ hai hoặc nhấn `Ctrl+C` để dừng máy chủ.
 
 ```powershell
 npm run lint
@@ -20,7 +19,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-Để chạy bản build SSR, dùng `npm run serve:ssr:Web_yen` và mở http://localhost:4000. Có thể đặt biến môi trường `PORT` để đổi cổng SSR. Trang khung chạy với cấu hình mặc định.
+Để chạy bản build SSR, dùng `npm run serve:ssr:Web_yen` và mở http://localhost:4000. Có thể đặt biến môi trường `PORT` để đổi cổng SSR. Trang chủ và danh mục cần PostgreSQL đang chạy để đọc dữ liệu.
 
 ### PostgreSQL cho bản demo
 
@@ -61,13 +60,21 @@ try {
 
 Khi PostgreSQL và Mailpit sẵn sàng, chạy `npm run build` rồi `npm run test:auth` để kiểm tra tài khoản và quyền quản trị qua HTTP. Test dùng tài khoản tạm và hộp thư local. Giới hạn thử đăng nhập hiện lưu trong bộ nhớ của từng tiến trình Express.
 
+### Trang cửa hàng
+
+- `/san-pham` hỗ trợ tìm tên có dấu hoặc không dấu, chọn danh mục, khoảng giá và sắp xếp. Mỗi trang có tối đa 8 sản phẩm. Điều kiện lọc và số trang nằm trong URL.
+- `/san-pham/:slug` hiển thị chi tiết, ảnh, trọng lượng, giá, tồn kho và tiền sản phẩm theo số lượng. Đường dẫn sản phẩm đã ẩn hoặc không tồn tại trả HTTP 404.
+- Bản SSR của chi tiết sản phẩm có metadata, Open Graph và dữ liệu có cấu trúc Product. `APP_ORIGIN` đặt địa chỉ công khai dùng cho canonical khi triển khai.
+- Ảnh trong `public/images/storefront/` được tạo để minh họa và dùng chung theo danh mục khi chưa có ảnh sản phẩm riêng. Giá và số lượng của storefront đọc từ PostgreSQL.
+- Sau khi seed dữ liệu demo và build, chạy `npm run test:catalog` để kiểm tra API danh mục, phân trang, tồn kho và HTML SSR.
+
 ## Kiến trúc và giả định
 
 - Giữ Angular 21, TypeScript, CSS theo component, Angular SSR và Express hiện có. Express sẽ phục vụ API cùng origin để storefront và khu vực admin chia sẻ cơ chế phiên làm việc.
 - Dùng PostgreSQL, Drizzle ORM và migrations SQL có phiên bản. Tiền lưu theo đơn vị đồng Việt Nam bằng số nguyên. Đơn hàng lưu địa chỉ, tên phương thức giao, tên và giá sản phẩm tại thời điểm đặt hàng.
 - Xác thực email dùng mật khẩu băm và cookie phiên. Google OAuth cần thông tin cấu hình riêng. Giá, phí giao hàng, giảm giá và tồn kho được xác thực trên máy chủ.
 - VietQR dùng mã đơn hàng làm nội dung chuyển khoản. Admin đối soát thủ công. Tích hợp tự động về sau đi qua lớp xử lý thanh toán dùng chung để bảo toàn quy tắc chuyển trạng thái.
-- Trang khung dùng chữ thương hiệu và bảng màu trắng, vàng ánh kim, nâu đậm. Ảnh sản phẩm minh họa sẽ đi cùng storefront và được ghi rõ là ảnh minh họa.
+- Storefront dùng chữ thương hiệu với bảng màu trắng, vàng ánh kim và nâu đậm. Ngữ liệu đánh giá và ảnh dùng để minh họa được ghi rõ trên giao diện.
 
 ## Các checkpoint
 
