@@ -1,0 +1,113 @@
+.cart-confirmation {
+  position: fixed;
+  width: min(calc(100% - 2rem), 29rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 5vw, 1.8rem);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+  border-radius: 0.65rem;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 1rem 3rem #2d211733;
+}
+
+.cart-confirmation::backdrop {
+  background: #2d211785;
+}
+
+.confirmation-close {
+  position: absolute;
+  inset: 0.35rem 0.45rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bronze);
+  font: 400 1.65rem / 1 var(--font-body);
+  cursor: pointer;
+}
+
+.confirmation-close:hover {
+  background: var(--ivory);
+}
+
+.confirmation-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline-end: 1.8rem;
+}
+
+.confirmation-heading h2 {
+  margin: 0;
+  font: 400 clamp(1.35rem, 4.8vw, 1.75rem) / 1.18 var(--font-display);
+  text-wrap: balance;
+}
+
+.confirmation-mark {
+  display: grid;
+  flex: 0 0 2.5rem;
+  place-items: center;
+  height: 2.5rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--ivory);
+  color: var(--success);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.confirmation-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--ivory);
+}
+
+.confirmation-item img {
+  flex: 0 0 auto;
+  border-radius: 0.2rem;
+  object-fit: cover;
+}
+
+.confirmation-item p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.confirmation-item span {
+  display: block;
+  color: var(--bronze);
+  font-size: 0.875rem;
+}
+
+.confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.confirmation-actions .store-button {
+  border-radius: 0.3rem;
+}
+
+.cart-add-error {
+  color: var(--error);
+}
+
+@media (max-width: 420px) {
+  .confirmation-actions .store-button {
+    flex: 1 1 100%;
+  }
+}

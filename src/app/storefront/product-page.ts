@@ -24,7 +24,7 @@ const schema = 'https://schema.org';
 @Component({
   imports: [RouterLink],
   templateUrl: './product-page.html',
-  styleUrl: './product-page.css',
+  styleUrls: ['./product-page.css', './cart-confirmation.css'],
 })
 export class ProductPage {
   private readonly data = toSignal(inject(ActivatedRoute).data, { requireSync: true });
@@ -53,11 +53,11 @@ export class ProductPage {
   protected readonly selected = linkedSignal(() => this.product()?.image);
   protected readonly price = formatVnd;
   protected readonly adding = signal(false);
-  protected readonly cartNotice = linkedSignal(() => ({
-    slug: this.product()?.slug,
-    message: '',
-    error: false,
-  }));
+  protected readonly cartError = linkedSignal({
+    source: () => this.product()?.slug,
+    computation: () => '',
+  });
+  protected readonly addedQuantity = signal(0);
 
   constructor() {
     effect((cleanup) => {
@@ -146,18 +146,19 @@ export class ProductPage {
     input.value = String(this.quantity());
   }
 
-  protected async addToCart(product: ProductDetail) {
+  protected async addToCart(product: ProductDetail, confirmation: HTMLDialogElement) {
     if (this.adding()) return;
+    const quantity = this.quantity();
+    this.cartError.set('');
     this.adding.set(true);
     try {
-      await this.shop.add({ slug: product.slug, quantity: this.quantity() });
-      this.cartNotice.set({
-        slug: product.slug,
-        message: 'Đã thêm sản phẩm vào giỏ.',
-        error: false,
-      });
+      await this.shop.add({ slug: product.slug, quantity });
+      if (confirmation.isConnected && this.product()?.slug === product.slug) {
+        this.addedQuantity.set(quantity);
+        confirmation.showModal();
+      }
     } catch (error) {
-      this.cartNotice.set({ slug: product.slug, message: authMessage(error), error: true });
+      if (this.product()?.slug === product.slug) this.cartError.set(authMessage(error));
     } finally {
       this.adding.set(false);
     }

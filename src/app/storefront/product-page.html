@@ -94,10 +94,11 @@
           </p>
           <div class="purchase-actions">
             <button
+              #addButton
               type="button"
               class="store-button"
               [disabled]="adding()"
-              (click)="addToCart(product)"
+              (click)="addToCart(product, cartConfirmation)"
             >
               {{ adding() ? 'Đang thêm…' : 'Thêm vào giỏ hàng' }}
             </button>
@@ -108,15 +109,48 @@
               >Mua ngay</a
             >
           </div>
-          @if (cartNotice().slug === product.slug && cartNotice().message) {
-            @if (cartNotice().error) {
-              <p role="alert">{{ cartNotice().message }}</p>
-            } @else {
-              <p role="status">
-                {{ cartNotice().message }} <a routerLink="/gio-hang">Xem giỏ hàng</a>
-              </p>
-            }
+          @if (cartError()) {
+            <p class="cart-add-error" role="alert">{{ cartError() }}</p>
           }
+          <dialog
+            #cartConfirmation
+            class="cart-confirmation"
+            aria-labelledby="cart-confirmation-title"
+            aria-describedby="cart-confirmation-item"
+            (close)="addButton.focus()"
+          >
+            <div class="confirmation-heading">
+              <span class="confirmation-mark" aria-hidden="true">✓</span>
+              <h2 id="cart-confirmation-title">Đã thêm sản phẩm vào giỏ hàng</h2>
+            </div>
+            <div class="confirmation-item" id="cart-confirmation-item">
+              <img [src]="product.image.url" alt="" width="60" height="60" loading="lazy" />
+              <p>
+                <strong>{{ product.name }}</strong>
+                <span>Vừa thêm {{ addedQuantity() }} sản phẩm</span>
+              </p>
+            </div>
+            <div class="confirmation-actions">
+              <button
+                type="button"
+                class="store-button secondary-purchase"
+                (click)="cartConfirmation.close()"
+              >
+                Tiếp tục mua sắm
+              </button>
+              <a class="store-button" routerLink="/gio-hang" (click)="cartConfirmation.close()">
+                Xem giỏ hàng
+              </a>
+            </div>
+            <button
+              class="confirmation-close"
+              type="button"
+              aria-label="Đóng thông báo"
+              (click)="cartConfirmation.close()"
+            >
+              ×
+            </button>
+          </dialog>
         }
         <a class="store-link" href="https://zalo.me/0931140325">Hỏi về sản phẩm qua Zalo</a>
       </div>
