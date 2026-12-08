@@ -12,6 +12,8 @@ npm ci
 
 Chạy `npm start` và mở http://localhost:4200. Giữ terminal này mở để Angular tự tải lại khi mã thay đổi. Chạy các lệnh kiểm tra trong terminal thứ hai hoặc nhấn `Ctrl+C` để dừng máy chủ.
 
+Express đọc `.env` tại thư mục dự án khi khởi động, kể cả khi chạy trực tiếp bằng `ng serve`. Nếu vừa tạo hoặc chỉnh `.env`, hãy khởi động lại máy chủ để nhận cấu hình mới.
+
 ```powershell
 npm run lint
 npm run type-check

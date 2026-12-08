@@ -104,7 +104,7 @@
 - Hoàn thành checkout với thông tin nhận hàng, địa chỉ đã lưu, phí giao trước khi đặt và đối chiếu lại giá, phí và tồn kho bằng PostgreSQL. Cùng một yêu cầu gửi lại trả cùng mã đơn. Tạo đơn, snapshot hóa đơn, dòng lịch sử, bản ghi thanh toán chờ xử lý và trừ tồn kho trong một giao dịch.
 - Trang lịch sử, theo dõi và hóa đơn dùng quyền tài khoản hoặc cookie khách 30 ngày. Checkout phân loại TP.HCM theo mức phí nội thành trong bản demo. Hóa đơn dùng API in của trình duyệt.
 - Tệp chính `server/shop/`, `shared/shop.mts`, `src/app/shop/`, `db/schema.mts`, `db/migrations/0002_checkout_order_access.sql`, route và giao diện storefront, `src/server.ts` và `README.md`.
-- Commit `feat: add cart checkout and order invoices`. Lấy SHA checkpoint hiện tại bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
+- Commit `86ba073612958692a7648b0e3b7b466c8595aee0` (`feat: add cart checkout and order invoices`).
 
 | Lệnh hoặc phạm vi | Kết quả |
 | --- | --- |
@@ -116,5 +116,6 @@
 
 ### Việc tiếp theo
 
+- Bản sửa local `fix: load database environment in Angular dev server` nạp `.env` khi Express khởi động bằng Angular CLI. Kiểm tra trên phiên `ng s -o` ở cổng 4200 trả HTTP 200, API có 10 sản phẩm và trang đầu có 8 thẻ. Tệp thay đổi là `src/server.ts`, `README.md` và tệp này. Lấy SHA bản sửa bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
 - Sau khi người dùng xác nhận, triển khai VietQR và đối soát thủ công. Trạng thái đơn sau khi tạo là chờ thanh toán. Việc quản lý hủy đơn và hoàn tồn sẽ đi cùng luồng trạng thái tương ứng. Mã giảm giá thuộc giai đoạn 7.
 - Khi tiếp tục ở session mới, chạy `git pull origin main` và `git status`, sau đó đọc `README.md`, `package.json` và tệp này.

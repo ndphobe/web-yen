@@ -5,7 +5,9 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadEnvFile } from 'node:process';
 import {
   accountRouter,
   adminRouter,
@@ -18,6 +20,9 @@ import { catalog } from '../server/catalog/data.mts';
 import { catalogRouter } from '../server/catalog/router.mts';
 import type { StorefrontContext } from '../shared/catalog.mts';
 import { shopRouter } from '../server/shop/router.mts';
+
+// The Angular CLI can start the Express handler directly, outside the npm start script.
+if (existsSync('.env')) loadEnvFile();
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
