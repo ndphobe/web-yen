@@ -1,0 +1,99 @@
+<main class="account-shell form-shell">
+  <h1>{{ heading }}</h1>
+  @if (mode === 'forgot') {
+    <p>Nhập email đã dùng để đăng ký tài khoản.</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success" role="status">{{ success() }}</p>
+  }
+  @if (mode !== 'reset' || canReset) {
+    <form #authForm="ngForm" (ngSubmit)="submit(authForm)">
+      @if (mode === 'register') {
+        <label
+          >Họ tên
+          <input
+            name="fullName"
+            autocomplete="name"
+            [(ngModel)]="fullName"
+            required
+            minlength="2"
+            maxlength="100"
+          />
+        </label>
+      }
+      @if (mode !== 'reset') {
+        <label
+          >Email
+          <input
+            name="email"
+            type="email"
+            autocomplete="username"
+            [(ngModel)]="email"
+            required
+            email
+            maxlength="254"
+          />
+        </label>
+      }
+      @if (mode !== 'forgot') {
+        <label
+          >Mật khẩu
+          <input
+            name="password"
+            type="password"
+            [attr.autocomplete]="
+              mode === 'login' || mode === 'admin' ? 'current-password' : 'new-password'
+            "
+            [(ngModel)]="password"
+            required
+            minlength="12"
+            maxlength="128"
+          />
+        </label>
+      }
+      @if (mode === 'register' || mode === 'reset') {
+        <label
+          >Nhập lại mật khẩu
+          <input
+            name="confirmation"
+            type="password"
+            autocomplete="new-password"
+            [(ngModel)]="confirmation"
+            required
+            maxlength="128"
+          />
+        </label>
+        <small>Mật khẩu cần từ 12 đến 128 ký tự.</small>
+      }
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? 'Đang xử lý…' : mode === 'forgot' ? 'Gửi liên kết' : heading }}
+      </button>
+    </form>
+  }
+  @if (google() && mode === 'login') {
+    <a class="button secondary" href="/api/auth/google">Đăng nhập bằng Google</a>
+  }
+  <nav class="account-links" aria-label="Tùy chọn tài khoản">
+    @switch (mode) {
+      @case ('login') {
+        <a routerLink="/quen-mat-khau">Quên mật khẩu?</a>
+        <a routerLink="/dang-ky">Tạo tài khoản</a>
+      }
+      @case ('admin') {
+        <a routerLink="/quen-mat-khau">Quên mật khẩu?</a>
+      }
+      @case ('reset') {
+        @if (!canReset && !success()) {
+          <a routerLink="/quen-mat-khau">Yêu cầu liên kết mới</a>
+        }
+        <a routerLink="/dang-nhap">Về trang đăng nhập</a>
+      }
+      @default {
+        <a routerLink="/dang-nhap">Về trang đăng nhập</a>
+      }
+    }
+  </nav>
+</main>

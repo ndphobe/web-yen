@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["db/**/*.ts", "db/**/*.mts", "drizzle.config.ts"]
+  "include": ["db/**/*.ts", "db/**/*.mts", "server/**/*.mts", "drizzle.config.ts"]
 }

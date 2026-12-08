@@ -1,10 +1,10 @@
 ﻿# Yến sào Thu Thủy
 
-Website thương mại điện tử tiếng Việt cho cửa hàng yến sào Thu Thủy. Checkpoint hiện tại có trang giới thiệu, liên hệ trực tiếp qua Zalo và điện thoại.
+Website thương mại điện tử tiếng Việt cho cửa hàng yến sào Thu Thủy. Checkpoint hiện tại có trang giới thiệu, liên hệ và khu vực tài khoản.
 
 ## Chạy local
 
-Môi trường đã kiểm tra dùng Node.js 24 và npm 11. Trong PowerShell, tại thư mục dự án, chạy:
+Môi trường đã kiểm tra dùng Node.js 24 và npm 11. Để dùng tài khoản, thiết lập PostgreSQL và Mailpit ở mục bên dưới trước. Trong PowerShell, tại thư mục dự án, chạy:
 
 ```powershell
 npm ci
@@ -28,7 +28,7 @@ Mở Docker Desktop và chờ Docker sẵn sàng. Tại thư mục dự án, ch�
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-docker compose up -d --wait postgres
+docker compose up -d --wait postgres mailpit
 npm run db:migrate
 npm run db:seed
 npm run test:db
@@ -39,6 +39,27 @@ Compose chạy PostgreSQL 17 trên `127.0.0.1:5434`. `POSTGRES_PASSWORD` đặt 
 Seed lần đầu thêm 10 sản phẩm minh họa thuộc 5 danh mục, có cả sản phẩm hết hàng, cùng 2 phương thức giao hàng. Giá, tồn kho và phí mẫu phục vụ kiểm thử, gồm phí giao nội thành TP.HCM 25.000 ₫ và giao toàn quốc 40.000 ₫. Chạy lại seed giữ các chỉnh sửa về giá và tồn kho. Các test database dùng dữ liệu thử trong transaction rồi rollback.
 
 Khi thay đổi `db/schema.mts`, chạy `npm run db:generate -- --name=ten_thay_doi` và commit cả SQL lẫn metadata trong `db/migrations/`. Sau đó dùng `npm run db:migrate` để áp dụng.
+
+### Tài khoản và quản trị
+
+- Mở `/dang-ky` để tạo tài khoản khách hàng hoặc `/dang-nhap` để đăng nhập. Trang `/tai-khoan` cho phép sửa họ tên, số điện thoại và địa chỉ giao hàng. Mật khẩu dài 12–128 ký tự và được băm bằng scrypt.
+- Mở `/quen-mat-khau` để yêu cầu email khôi phục. Với cấu hình mẫu SMTP, xem thư tại http://localhost:8025. Liên kết chỉ dùng một lần trong vòng 20 phút. Sau khi đổi mật khẩu, các phiên cũ bị thu hồi.
+- Nếu `.env` đã có từ checkpoint PostgreSQL, bổ sung `SMTP_HOST`, `SMTP_PORT` và `SMTP_FROM` từ `.env.example` để bật Mailpit. Khi triển khai, điền SMTP của dịch vụ gửi thư và đặt `APP_ORIGIN` thành origin HTTPS công khai để bật cookie Secure và tạo liên kết đúng địa chỉ.
+- Để bật Google, đặt `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` của OAuth client loại Web application. Trong Google Cloud, thêm redirect URI khớp chính xác với origin đang dùng, ví dụ `http://localhost:4200/api/auth/google/callback`. Khi đăng nhập lần đầu bằng Google, hệ thống tạo tài khoản khách hàng dựa trên email đã xác minh. Nếu email đã tồn tại, người dùng đăng nhập bằng phương thức đã đăng ký.
+
+Tạo quản trị viên bằng một email chưa dùng rồi đăng nhập tại `/admin/dang-nhap`. Dùng PowerShell trong terminal thứ hai:
+
+```powershell
+$env:ADMIN_EMAIL = 'admin@example.test'
+$env:ADMIN_PASSWORD = Read-Host 'Mật khẩu quản trị (tối thiểu 12 ký tự)' -MaskInput
+try {
+  npm run auth:create-admin
+} finally {
+  Remove-Item Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
+}
+```
+
+Khi PostgreSQL và Mailpit sẵn sàng, chạy `npm run build` rồi `npm run test:auth` để kiểm tra tài khoản và quyền quản trị qua HTTP. Test dùng tài khoản tạm và hộp thư local. Giới hạn thử đăng nhập hiện lưu trong bộ nhớ của từng tiến trình Express.
 
 ## Kiến trúc và giả định
 

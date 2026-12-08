@@ -1,0 +1,118 @@
+<main class="account-shell">
+  <div class="page-title">
+    <h1>Tài khoản</h1>
+    @if (person()) {
+      <button type="button" class="secondary" (click)="logout()" [disabled]="busy()">
+        Đăng xuất
+      </button>
+    }
+  </div>
+  @if (loading()) {
+    <p role="status">Đang tải tài khoản…</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="success" role="status">{{ notice() }}</p>
+  }
+  @if (person(); as user) {
+    <div class="account-grid">
+      <section class="account-section">
+        <h2>Thông tin cá nhân</h2>
+        <form #profileForm="ngForm" (ngSubmit)="saveProfile(profileForm)">
+          <label>Email <input type="email" [value]="user.email" readonly /></label>
+          <label
+            >Họ tên
+            <input
+              name="fullName"
+              autocomplete="name"
+              [(ngModel)]="profile.fullName"
+              required
+              minlength="2"
+              maxlength="100"
+            />
+          </label>
+          <label
+            >Điện thoại
+            <input
+              name="phone"
+              type="tel"
+              autocomplete="tel"
+              [(ngModel)]="profile.phone"
+              maxlength="12"
+            />
+          </label>
+          <button type="submit" [disabled]="busy()">Lưu thông tin</button>
+        </form>
+        @if (user.role === 'admin') {
+          <a routerLink="/admin">Mở khu vực quản trị</a>
+        }
+      </section>
+      <section class="account-section">
+        <h2>Địa chỉ giao hàng</h2>
+        @for (address of addresses(); track address.id) {
+          <article class="address">
+            <h3>{{ address.recipientName }}</h3>
+            <p>
+              {{ address.phone }}<br />{{ address.streetAddress }}, {{ address.ward }},
+              {{ address.district }}, {{ address.province }}
+            </p>
+            @if (deleting === address.id) {
+              <p>Xóa địa chỉ này?</p>
+              <button type="button" (click)="removeAddress(address.id)" [disabled]="busy()">
+                Xác nhận xóa
+              </button>
+              <button type="button" class="secondary" (click)="deleting = null" [disabled]="busy()">
+                Hủy
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="secondary"
+                (click)="showAddress(address)"
+                [disabled]="busy()"
+              >
+                Sửa
+              </button>
+              <button
+                type="button"
+                class="secondary"
+                (click)="deleting = address.id"
+                [disabled]="busy()"
+              >
+                Xóa
+              </button>
+            }
+          </article>
+        } @empty {
+          <p>Bạn chưa lưu địa chỉ nào.</p>
+        }
+        <form #addressForm="ngForm" (ngSubmit)="saveAddress(addressForm)">
+          <h3>{{ editing ? 'Sửa địa chỉ' : 'Thêm địa chỉ' }}</h3>
+          <div class="address-fields">
+            @for (field of addressFields; track field.key) {
+              <label
+                >{{ field.label }}
+                <input
+                  [name]="field.key"
+                  [type]="field.key === 'phone' ? 'tel' : 'text'"
+                  [attr.autocomplete]="field.autocomplete"
+                  [maxlength]="field.max"
+                  [(ngModel)]="draft[field.key]"
+                  required
+                />
+              </label>
+            }
+          </div>
+          <button type="submit" [disabled]="busy()">Lưu địa chỉ</button>
+          @if (editing) {
+            <button type="button" class="secondary" (click)="showAddress()" [disabled]="busy()">
+              Hủy sửa
+            </button>
+          }
+        </form>
+      </section>
+    </div>
+  }
+</main>

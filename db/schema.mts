@@ -72,6 +72,34 @@ export const addresses = pgTable(
   (table) => [index('addresses_user_idx').on(table.userId)],
 );
 
+export const authSessions = pgTable(
+  'auth_sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('auth_sessions_user_idx').on(table.userId)],
+);
+
+export const passwordResetTokens = pgTable('password_reset_tokens', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
+export const googleAccounts = pgTable('google_accounts', {
+  subject: text().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: 'cascade' }),
+});
+
 export const categories = pgTable('categories', {
   id: uuid().primaryKey().defaultRandom(),
   slug: text().notNull().unique(),

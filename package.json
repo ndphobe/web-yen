@@ -3,17 +3,19 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "node --env-file-if-exists=.env node_modules/@angular/cli/bin/ng.js serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:Web_yen": "node dist/Web_yen/server/server.mjs",
-    "lint": "eslint src db drizzle.config.ts --max-warnings=0",
+    "serve:ssr:Web_yen": "node --env-file-if-exists=.env dist/Web_yen/server/server.mjs",
+    "lint": "eslint src db server drizzle.config.ts --max-warnings=0",
     "type-check": "ngc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc -p tsconfig.db.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env db/migrate.mts",
     "db:seed": "node --env-file-if-exists=.env db/seed.mts",
-    "test:db": "node --env-file-if-exists=.env --test db/schema.test.mts"
+    "test:db": "node --env-file-if-exists=.env --test db/schema.test.mts",
+    "auth:create-admin": "node --env-file-if-exists=.env server/auth/create-admin.mts",
+    "test:auth": "node --env-file-if-exists=.env --test server/auth/auth.test.mts"
   },
   "private": true,
   "packageManager": "npm@11.16.0",
@@ -28,9 +30,13 @@
     "@angular/ssr": "^21.2.19",
     "drizzle-orm": "^0.45.4",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
+    "google-auth-library": "^11.4.0",
+    "nodemailer": "^10.6.4",
     "pg": "^8.23.1",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@angular-eslint/eslint-plugin": "^21.4.0",
@@ -42,6 +48,7 @@
     "@eslint/js": "^10.0.1",
     "@types/express": "^5.0.1",
     "@types/node": "^20.17.19",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.16.0",

@@ -31,51 +31,24 @@
   text-underline-offset: 0.25em;
 }
 
-.welcome {
-  display: grid;
-  place-items: center;
-  padding: clamp(1.25rem, 7vw, 6rem);
-  min-height: min(42rem, 80svh);
-}
-
-.invitation {
-  width: min(100%, 65rem);
-  padding: clamp(2rem, 8vw, 6rem) clamp(1rem, 5vw, 4rem);
-  border: 1px solid var(--gold);
-  border-radius: 50% 50% 0 0 / 2.5rem 2.5rem 0 0;
-  background: var(--ivory);
-  text-align: center;
-}
-
-h1 {
-  margin: 0;
-  font: 400 clamp(2.45rem, 9vw, 6.75rem) / 1.08 var(--font-display);
-  text-wrap: balance;
-}
-
-h1 span {
-  display: inline-block;
-}
-
-p {
-  max-width: 34ch;
-  margin: 1.5rem auto;
-}
-
-.zalo {
-  display: inline-flex;
-  min-height: 44px;
+.masthead nav {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  padding: 0.65rem 1.4rem;
-  border: 1px solid var(--bronze);
-  background: var(--bronze);
-  color: var(--white);
-  font-weight: 600;
-  text-decoration: none;
+  gap: 0 1.25rem;
 }
 
-.zalo:hover {
-  background: var(--white);
+.masthead nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--bronze);
+  text-underline-offset: 0.25em;
+}
+
+@media (max-width: 460px) {
+  .masthead {
+    gap: 0;
+    padding-block: 0.5rem;
+  }
 }
