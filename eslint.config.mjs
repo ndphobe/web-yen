@@ -7,6 +7,10 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
+    files: ['db/*.{ts,mts}', 'drizzle.config.ts'],
+    extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
+  },
+  {
     files: ['src/**/*.ts'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
     plugins: { '@angular-eslint': angular },

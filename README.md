@@ -20,12 +20,30 @@ npm test -- --watch=false
 npm run build
 ```
 
-Để chạy bản build SSR, dùng `npm run serve:ssr:Web_yen` và mở http://localhost:4000. Có thể đặt biến môi trường `PORT` để đổi cổng SSR. Checkpoint này chạy với cấu hình mặc định, không cần tệp `.env`.
+Để chạy bản build SSR, dùng `npm run serve:ssr:Web_yen` và mở http://localhost:4000. Có thể đặt biến môi trường `PORT` để đổi cổng SSR. Trang khung chạy với cấu hình mặc định.
+
+### PostgreSQL cho bản demo
+
+Mở Docker Desktop và chờ Docker sẵn sàng. Tại thư mục dự án, chạy các lệnh PowerShell sau:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up -d --wait postgres
+npm run db:migrate
+npm run db:seed
+npm run test:db
+```
+
+Compose chạy PostgreSQL 17 trên `127.0.0.1:5434`. `POSTGRES_PASSWORD` đặt mật khẩu khi tạo volume lần đầu. `DATABASE_URL` là chuỗi kết nối cho migration, seed và test. Cấu hình mẫu dùng thông tin công khai dành cho local. Nếu dùng PostgreSQL có sẵn, đặt `DATABASE_URL` trỏ vào database đã tạo rồi chạy các lệnh npm ở trên. Khi dừng dịch vụ bằng `docker compose stop postgres`, dữ liệu được giữ trong volume.
+
+Seed lần đầu thêm 10 sản phẩm minh họa thuộc 5 danh mục, có cả sản phẩm hết hàng, cùng 2 phương thức giao hàng. Giá, tồn kho và phí mẫu phục vụ kiểm thử, gồm phí giao nội thành TP.HCM 25.000 ₫ và giao toàn quốc 40.000 ₫. Chạy lại seed giữ các chỉnh sửa về giá và tồn kho. Các test database dùng dữ liệu thử trong transaction rồi rollback.
+
+Khi thay đổi `db/schema.mts`, chạy `npm run db:generate -- --name=ten_thay_doi` và commit cả SQL lẫn metadata trong `db/migrations/`. Sau đó dùng `npm run db:migrate` để áp dụng.
 
 ## Kiến trúc và giả định
 
 - Giữ Angular 21, TypeScript, CSS theo component, Angular SSR và Express hiện có. Express sẽ phục vụ API cùng origin để storefront và khu vực admin chia sẻ cơ chế phiên làm việc.
-- Dự kiến dùng PostgreSQL, migrations có phiên bản và seed riêng cho bản demo. Database cục bộ sẽ chạy được với cấu hình mẫu.
+- Dùng PostgreSQL, Drizzle ORM và migrations SQL có phiên bản. Tiền lưu theo đơn vị đồng Việt Nam bằng số nguyên. Đơn hàng lưu địa chỉ, tên phương thức giao, tên và giá sản phẩm tại thời điểm đặt hàng.
 - Xác thực email dùng mật khẩu băm và cookie phiên. Google OAuth cần thông tin cấu hình riêng. Giá, phí giao hàng, giảm giá và tồn kho được xác thực trên máy chủ.
 - VietQR dùng mã đơn hàng làm nội dung chuyển khoản. Admin đối soát thủ công. Tích hợp tự động về sau đi qua lớp xử lý thanh toán dùng chung để bảo toàn quy tắc chuyển trạng thái.
 - Trang khung dùng chữ thương hiệu và bảng màu trắng, vàng ánh kim, nâu đậm. Ảnh sản phẩm minh họa sẽ đi cùng storefront và được ghi rõ là ảnh minh họa.
