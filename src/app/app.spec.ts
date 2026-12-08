@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -14,10 +16,14 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('renders the Vietnamese brand and direct contact links', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, Web_yen');
+    expect(compiled.querySelector('h1')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Yến sào Thu Thủy',
+    );
+    expect(compiled.querySelector('a[href="tel:+84931140325"]')).not.toBeNull();
+    expect(compiled.querySelector('a[href="https://zalo.me/0931140325"]')).not.toBeNull();
   });
 });

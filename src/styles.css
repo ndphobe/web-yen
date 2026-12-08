@@ -1,1 +1,36 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  color-scheme: light;
+  --white: #ffffff;
+  --ivory: #faf7ef;
+  --ink: #2d2117;
+  --bronze: #6d4b16;
+  --gold: #ba9352;
+  --line: #ded0b4;
+  --success: #216943;
+  --error: #a72932;
+  --warning: #8f4a12;
+  --font-display: Cambria, 'Times New Roman', serif;
+  --font-body: system-ui, sans-serif;
+  background: var(--white);
+  color: var(--ink);
+  font: 1rem / 1.55 var(--font-body);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bronze);
+  outline-offset: 4px;
+}
