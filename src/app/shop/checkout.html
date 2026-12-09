@@ -109,6 +109,25 @@
             </li>
           }
         </ul>
+        <div class="checkout-discount">
+          <label for="discount-code">Mã giảm giá (tùy chọn)</label>
+          <div class="discount-controls">
+            <input id="discount-code" [formControl]="discount" autocomplete="off" maxlength="32" />
+            @if (discount.value) {
+              <button
+                type="button"
+                class="store-button secondary-button"
+                [disabled]="busy()"
+                (click)="removeDiscount()"
+              >
+                Bỏ mã
+              </button>
+            }
+          </div>
+        </div>
+        @if (quoteError()) {
+          <p class="shop-error" role="alert">{{ quoteError() }}</p>
+        }
         @if (quote(); as totals) {
           <p>{{ totals.shipping.name }}</p>
           <app-order-totals [amounts]="totals" />
@@ -122,7 +141,13 @@
             [disabled]="busy()"
             (click)="refreshQuote()"
           >
-            {{ quote() ? 'Cập nhật tổng tiền' : 'Tính phí và tổng tiền' }}
+            {{
+              quote()
+                ? 'Cập nhật tổng tiền'
+                : discount.value
+                  ? 'Áp dụng mã và tính tổng'
+                  : 'Tính phí và tổng tiền'
+            }}
           </button>
           <button class="store-button" type="submit" [disabled]="busy() || !quote()">
             Đặt hàng

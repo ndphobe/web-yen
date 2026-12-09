@@ -4,6 +4,7 @@ import { deliveryFields } from '../../shared/delivery-validation.mts';
 import { AuthError, tokenInput } from '../auth/security.mts';
 import { getSessionUser } from '../auth/store.mts';
 import { changeCart, databaseInt, viewCart } from './cart.mts';
+import { deleteDiscount, listDiscounts, saveDiscount } from './discounts.mts';
 import { ensureGuest, guestDigest } from './guest.mts';
 import { listOrders, ownerOf, placeOrder, quoteOrder, readOrder, type Shopper } from './orders.mts';
 import { paymentQueue, recordPayment } from './payments.mts';
@@ -14,6 +15,11 @@ const slugInput = z
   .max(150)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const quantityInput = z.number().int().min(1).max(databaseInt);
+const discountCodeInput = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9_-]{1,32}$/);
 const orderCodeInput = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
 const itemInput = z.strictObject({ slug: slugInput, quantity: quantityInput });
 function deliveryInput(field: keyof typeof deliveryFields) {
@@ -29,6 +35,7 @@ function deliveryInput(field: keyof typeof deliveryFields) {
 const provinceInput = z.strictObject({
   province: deliveryInput('province'),
   item: itemInput.optional(),
+  discountCode: discountCodeInput.optional(),
 });
 const orderInput = provinceInput.extend({
   recipientName: deliveryInput('recipientName'),
@@ -75,8 +82,8 @@ shopRouter.delete('/cart/:slug', async (req, res) => {
   return res.json(owner ? await changeCart(owner, slug, 0, 'remove') : await viewCart());
 });
 shopRouter.post('/quote', async (req, res) => {
-  const { province, item } = provinceInput.parse(req.body);
-  return res.json(await quoteOrder(await cartForWrite(req, res), province, item));
+  const { province, item, discountCode } = provinceInput.parse(req.body);
+  return res.json(await quoteOrder(await cartForWrite(req, res), province, item, discountCode));
 });
 shopRouter.post('/orders', async (req, res) => {
   const input = orderInput.parse(req.body);
@@ -115,4 +122,45 @@ paymentAdminRouter.patch('/payments/:code', async (req, res) => {
   const code = orderCodeInput.parse(req.params.code);
   const { decision } = z.strictObject({ decision: z.enum(['confirm', 'reject']) }).parse(req.body);
   return res.json(await recordPayment(code, { kind: decision, adminId: res.locals['user'].id }));
+});
+
+const discountInput = z.strictObject({
+  code: discountCodeInput,
+  kind: z.enum(['percent', 'fixed']),
+  value: quantityInput,
+  minimumSubtotalVnd: z.number().int().min(0).max(databaseInt),
+  usageLimit: quantityInput.nullable(),
+  startsAt: z.iso.datetime(),
+  endsAt: z.iso.datetime().nullable(),
+  active: z.boolean(),
+});
+
+function parseDiscount(body: unknown) {
+  const input = discountInput.parse(body);
+  if (input.kind === 'percent' && input.value > 100) {
+    throw new AuthError(400, 'Mức giảm theo phần trăm phải từ 1 đến 100.');
+  }
+  if (input.endsAt && Date.parse(input.endsAt) <= Date.parse(input.startsAt)) {
+    throw new AuthError(400, 'Thời gian kết thúc phải sau thời gian bắt đầu.');
+  }
+  return input;
+}
+
+export const discountAdminRouter = Router();
+discountAdminRouter.get('/discounts', async (_req, res) => res.json(await listDiscounts()));
+discountAdminRouter.post('/discounts', async (req, res) =>
+  res.status(201).json(await saveDiscount(res.locals['user'].id, parseDiscount(req.body))),
+);
+discountAdminRouter.put('/discounts/:id', async (req, res) =>
+  res.json(
+    await saveDiscount(
+      res.locals['user'].id,
+      parseDiscount(req.body),
+      z.uuid().parse(req.params.id),
+    ),
+  ),
+);
+discountAdminRouter.delete('/discounts/:id', async (req, res) => {
+  await deleteDiscount(res.locals['user'].id, z.uuid().parse(req.params.id));
+  res.sendStatus(204);
 });

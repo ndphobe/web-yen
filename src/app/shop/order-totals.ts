@@ -18,7 +18,7 @@ import { formatVnd } from '../storefront/money';
       </div>
       @if (totals.discountVnd > 0) {
         <div>
-          <dt>Giảm giá</dt>
+          <dt>Giảm giá{{ totals.discountCode ? ' (' + totals.discountCode + ')' : '' }}</dt>
           <dd>{{ price(-totals.discountVnd) }}</dd>
         </div>
       }

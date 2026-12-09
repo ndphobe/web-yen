@@ -5,6 +5,20 @@
   min-width: 0;
 }
 
+.checkout-discount {
+  margin-block: 1rem;
+}
+
+.discount-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.discount-controls button {
+  flex: none;
+}
+
 .delivery-field [aria-invalid='true'] {
   border-color: var(--error);
 }

@@ -42,6 +42,7 @@ export interface OrderTotals {
   shippingFeeVnd: number;
   discountVnd: number;
   totalVnd: number;
+  discountCode?: string;
 }
 
 export interface CheckoutQuote extends OrderTotals {
@@ -65,6 +66,7 @@ export interface PlaceOrder extends DeliveryAddress {
   item?: PurchaseItem;
   quoteId: string;
   checkoutKey: string;
+  discountCode?: string;
 }
 
 export interface OrderSummary {

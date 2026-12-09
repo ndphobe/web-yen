@@ -44,8 +44,10 @@ export class ShopApi {
     );
   }
 
-  quote(province: string, item?: PurchaseItem) {
-    return firstValueFrom(this.http.post<CheckoutQuote>('/api/shop/quote', { province, item }));
+  quote(province: string, item?: PurchaseItem, discountCode?: string) {
+    return firstValueFrom(
+      this.http.post<CheckoutQuote>('/api/shop/quote', { province, item, discountCode }),
+    );
   }
 
   place(order: PlaceOrder) {

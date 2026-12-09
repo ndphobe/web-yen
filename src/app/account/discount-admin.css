@@ -1,0 +1,103 @@
+.discount-admin-layout {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+.discount-panel {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+}
+
+.discount-panel:first-child {
+  background: var(--ivory);
+}
+
+.discount-panel form,
+.discount-panel fieldset {
+  margin: 0;
+}
+
+.discount-panel fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 0.8rem;
+  padding: 0;
+  border: 0;
+}
+
+.discount-panel select {
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--gold);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.discount-active {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.discount-active input {
+  width: 1.15rem;
+  min-height: 1.15rem;
+  accent-color: var(--bronze);
+}
+
+.discount-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.discount-list li {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.discount-list p {
+  margin: 0.35rem 0;
+}
+
+.discount-list-heading,
+.discount-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.discount-list-heading {
+  justify-content: space-between;
+}
+
+.discount-actions {
+  margin-top: 0.65rem;
+}
+
+.discount-actions .store-button {
+  width: auto;
+  margin: 0;
+}
+
+.discount-secondary {
+  background: var(--white);
+  color: var(--bronze);
+}
+
+.discount-error {
+  color: var(--error);
+}
+
+@media (min-width: 50rem) {
+  .discount-admin-layout {
+    grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr);
+  }
+}

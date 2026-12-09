@@ -1,0 +1,149 @@
+<main class="account-shell">
+  <a routerLink="/admin" class="store-link">Về quản trị</a>
+  <h1>Mã giảm giá</h1>
+  @if (error()) {
+    <p class="discount-error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  <div class="discount-admin-layout">
+    <section class="discount-panel" aria-labelledby="discount-form-title">
+      <h2 id="discount-form-title">{{ editing() ? 'Sửa mã' : 'Tạo mã' }}</h2>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="busy()">
+          <label>Mã giảm giá <input formControlName="code" maxlength="32" required /></label>
+          <label>
+            Loại giảm
+            <select formControlName="kind">
+              <option value="percent">Phần trăm</option>
+              <option value="fixed">Số tiền cố định</option>
+            </select>
+          </label>
+          <label>
+            Mức giảm {{ form.controls.kind.value === 'percent' ? '(%)' : '(₫)' }}
+            <input
+              type="number"
+              step="1"
+              min="1"
+              [attr.max]="form.controls.kind.value === 'percent' ? 100 : 2147483647"
+              formControlName="value"
+              required
+            />
+          </label>
+          <label
+            >Tiền sản phẩm tối thiểu (₫)
+            <input type="number" step="1" min="0" formControlName="minimumSubtotalVnd" required
+          /></label>
+          <label
+            >Giới hạn lượt dùng
+            <input
+              type="number"
+              step="1"
+              min="1"
+              formControlName="usageLimit"
+              placeholder="Không giới hạn"
+          /></label>
+          <label
+            >Bắt đầu (giờ Việt Nam)
+            <input type="datetime-local" formControlName="startsAt" required
+          /></label>
+          <label
+            >Kết thúc (tùy chọn) <input type="datetime-local" formControlName="endsAt"
+          /></label>
+          <label class="discount-active"
+            ><input type="checkbox" formControlName="active" /> Bật mã</label
+          >
+          <div class="discount-actions">
+            <button class="store-button" type="submit">
+              {{ editing() ? 'Lưu thay đổi' : 'Tạo mã' }}
+            </button>
+            @if (editing()) {
+              <button class="store-button discount-secondary" type="button" (click)="edit()">
+                Hủy sửa
+              </button>
+            }
+          </div>
+        </fieldset>
+      </form>
+    </section>
+    <section class="discount-panel" aria-labelledby="discount-list-title">
+      <h2 id="discount-list-title">Danh sách mã</h2>
+      @if (rows(); as list) {
+        @if (!list.length) {
+          <p>Chưa có mã giảm giá.</p>
+        }
+        <ul class="discount-list">
+          @for (discount of list; track discount.id) {
+            <li>
+              <div class="discount-list-heading">
+                <strong>{{ discount.code }}</strong>
+                <span>{{ discount.active ? 'Đang bật' : 'Đã tắt' }}</span>
+              </div>
+              <p>
+                Giảm
+                {{ discount.kind === 'percent' ? discount.value + '%' : price(discount.value) }} ·
+                Tối thiểu {{ price(discount.minimumSubtotalVnd) }}
+              </p>
+              <p>
+                Đã dùng {{ discount.uses
+                }}{{ discount.usageLimit !== null ? '/' + discount.usageLimit : ' lượt' }}
+              </p>
+              <p>
+                {{ date(discount.startsAt)
+                }}{{
+                  discount.endsAt
+                    ? ' đến ' + date(discount.endsAt)
+                    : ' · Không giới hạn ngày kết thúc'
+                }}
+              </p>
+              <div class="discount-actions">
+                <button
+                  class="store-button discount-secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="edit(discount)"
+                >
+                  Sửa
+                </button>
+                @if (deleting() === discount.id) {
+                  <button
+                    class="store-button"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="remove(discount)"
+                  >
+                    Xác nhận xóa {{ discount.code }}
+                  </button>
+                  <button
+                    class="store-button discount-secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="deleting.set(null)"
+                  >
+                    Hủy
+                  </button>
+                } @else {
+                  <button
+                    class="store-button discount-secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="deleting.set(discount.id)"
+                  >
+                    Xóa
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (busy()) {
+        <p role="status">Đang tải mã giảm giá…</p>
+      } @else {
+        <button class="store-button discount-secondary" type="button" (click)="load()">
+          Tải lại danh sách
+        </button>
+      }
+    </section>
+  </div>
+</main>

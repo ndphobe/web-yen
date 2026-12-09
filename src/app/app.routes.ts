@@ -62,6 +62,12 @@ export const routes: Routes = [
     data: { mode: 'admin' },
   },
   {
+    path: 'admin/ma-giam-gia',
+    title: 'Mã giảm giá | Thu Thủy',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./account/discount-admin').then((module) => module.DiscountAdmin),
+  },
+  {
     path: 'admin',
     title: 'Quản trị | Thu Thủy',
     canActivate: [adminGuard],

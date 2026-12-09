@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, gte, or, sql } from 'drizzle-orm';
 import {
   cartItems,
+  discountUsages,
   inventory,
   orderItems,
   orders,
@@ -20,6 +21,7 @@ import { AuthError, digest } from '../auth/security.mts';
 import { db } from '../database.mts';
 import { bankTransfer } from './vietqr.mts';
 import { sepaySecret } from './sepay-config.mts';
+import { quoteDiscount } from './discounts.mts';
 import {
   type CartOwner,
   databaseInt,
@@ -82,6 +84,7 @@ async function prepareQuote(
   province: string,
   item?: PurchaseItem,
   lock = false,
+  discountCode?: string,
 ) {
   const cartId = item ? undefined : await lockCart(tx, owner);
   const single = item ? await findItem(tx, item.slug, item.quantity, lock) : undefined;
@@ -102,15 +105,17 @@ async function prepareQuote(
   if (!shipping) throw new AuthError(409, 'Phương thức giao hàng này hiện chưa khả dụng.');
 
   const sum = subtotal(items);
-  const total = sum + BigInt(shipping.feeVnd);
-  if (total > BigInt(databaseInt))
+  const discount = discountCode ? await quoteDiscount(tx, discountCode, sum, lock) : undefined;
+  const total = sum - (discount?.amount ?? 0n) + BigInt(shipping.feeVnd);
+  if (sum > BigInt(databaseInt) || total > BigInt(databaseInt))
     throw new AuthError(409, 'Giá trị đơn hàng vượt giới hạn. Hãy giảm số lượng.');
   const quote: CheckoutQuote = {
     items: items.map(showLine),
     shipping: { scope: shipping.scope, name: shipping.name, feeVnd: shipping.feeVnd },
     subtotalVnd: Number(sum),
     shippingFeeVnd: shipping.feeVnd,
-    discountVnd: 0,
+    discountVnd: Number(discount?.amount ?? 0n),
+    discountCode: discount?.code,
     totalVnd: Number(total),
     quoteId: digest(
       JSON.stringify([
@@ -124,14 +129,22 @@ async function prepareQuote(
         shipping.id,
         shipping.name,
         shipping.feeVnd,
+        ...(discount ? [discount.id, discount.code, discount.amount.toString()] : []),
       ]),
     ),
   };
-  return { items, shipping, cartId, quote };
+  return { items, shipping, cartId, quote, discount };
 }
 
-export async function quoteOrder(owner: CartOwner, province: string, item?: PurchaseItem) {
-  const { quote } = await db().transaction((tx) => prepareQuote(tx, owner, province, item));
+export async function quoteOrder(
+  owner: CartOwner,
+  province: string,
+  item?: PurchaseItem,
+  discountCode?: string,
+) {
+  const { quote } = await db().transaction((tx) =>
+    prepareQuote(tx, owner, province, item, false, discountCode),
+  );
   return quote;
 }
 
@@ -147,12 +160,13 @@ export async function placeOrder(shopper: Shopper, owner: CartOwner, input: Plac
       .where(and(eq(orders.checkoutKey, input.checkoutKey), ownedOrders(shopper)));
     if (previous) return { code: previous.code, created: false };
 
-    const { items, shipping, cartId, quote } = await prepareQuote(
+    const { items, shipping, cartId, quote, discount } = await prepareQuote(
       tx,
       owner,
       input.province,
       input.item,
       true,
+      input.discountCode,
     );
     if (quote.quoteId !== input.quoteId) {
       throw new AuthError(409, 'Giỏ hàng, giá hoặc phí giao đã thay đổi. Hãy cập nhật tổng tiền.');
@@ -189,6 +203,7 @@ export async function placeOrder(shopper: Shopper, owner: CartOwner, input: Plac
         shippingFeeVnd: quote.shippingFeeVnd,
         discountVnd: quote.discountVnd,
         totalVnd: quote.totalVnd,
+        status: quote.totalVnd === 0 ? 'paid' : 'awaiting_payment',
       })
       .returning({ id: orders.id, code: orders.code, status: orders.status });
     await tx.insert(orderItems).values(
@@ -204,7 +219,17 @@ export async function placeOrder(shopper: Shopper, owner: CartOwner, input: Plac
     await tx
       .insert(orderStatusHistory)
       .values({ orderId: order.id, status: order.status, actorId: shopper.userId });
-    await tx.insert(payments).values({ orderId: order.id, amountVnd: quote.totalVnd });
+    if (discount) {
+      await tx.insert(discountUsages).values({
+        orderId: order.id,
+        discountCodeId: discount.id,
+        code: discount.code,
+        amountVnd: quote.discountVnd,
+      });
+    }
+    if (quote.totalVnd > 0) {
+      await tx.insert(payments).values({ orderId: order.id, amountVnd: quote.totalVnd });
+    }
     if (cartId) await tx.delete(cartItems).where(eq(cartItems.cartId, cartId));
     return { code: order.code, created: true };
   });
@@ -243,7 +268,7 @@ export async function readOrder(shopper: Shopper, code: string): Promise<OrderVi
         .where(and(eq(orders.code, code), ownedOrders(shopper)));
       if (!order)
         throw new AuthError(404, 'Không tìm thấy đơn hàng trong tài khoản hoặc phiên này.');
-      const [items, history] = await Promise.all([
+      const [items, history, [discount]] = await Promise.all([
         reader
           .select({
             id: orderItems.id,
@@ -264,6 +289,10 @@ export async function readOrder(shopper: Shopper, code: string): Promise<OrderVi
           .from(orderStatusHistory)
           .where(eq(orderStatusHistory.orderId, order.id))
           .orderBy(asc(orderStatusHistory.createdAt), asc(orderStatusHistory.id)),
+        reader
+          .select({ code: discountUsages.code })
+          .from(discountUsages)
+          .where(eq(discountUsages.orderId, order.id)),
       ]);
       return {
         ...summary(order),
@@ -283,6 +312,7 @@ export async function readOrder(shopper: Shopper, code: string): Promise<OrderVi
         subtotalVnd: order.subtotalVnd,
         shippingFeeVnd: order.shippingFeeVnd,
         discountVnd: order.discountVnd,
+        discountCode: discount?.code,
         items,
         history: history.map((entry) => ({ ...entry, createdAt: entry.createdAt.toISOString() })),
       };

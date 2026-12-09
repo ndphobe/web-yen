@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { Client } from 'pg';
+import type { DiscountView } from '../../shared/discounts.mts';
 import { databaseConnectionString } from '../../db/connection.mts';
 import type {
   CartView,
@@ -56,7 +57,7 @@ const item = { slug: 'yen-kiem-thu', quantity: 3 };
 const scarce = { slug: 'yen-ton-mot', quantity: 1 };
 
 test(
-  'cart, shipping, order access and concurrent checkout against PostgreSQL',
+  'cart, checkout, payments and discount limits against PostgreSQL',
   { timeout: 40000 },
   async () => {
     const databaseName = 'web_yen_shop_test_' + randomBytes(10).toString('hex');
@@ -430,6 +431,141 @@ test(
           external_reference,
         })),
       );
+
+      const discountsPath = '/api/admin/discounts';
+      const start = Date.now();
+      const rules = {
+        code: ' demo10 ',
+        kind: 'percent',
+        value: 10,
+        minimumSubtotalVnd: 100000,
+        usageLimit: 1,
+        startsAt: new Date(start - 60000).toISOString(),
+        endsAt: new Date(start + 60000).toISOString(),
+        active: true,
+      };
+      await customer.expect(discountsPath, 403);
+      await customer.expect(discountsPath, 403, 'POST', rules);
+      await staff.expect(discountsPath, 400, 'POST', { ...rules, value: 101 });
+      await staff.expect(discountsPath, 400, 'POST', { ...rules, endsAt: rules.startsAt });
+      const offer = await staff.expect<DiscountView>(discountsPath, 201, 'POST', rules);
+      assert.equal(offer.code, 'DEMO10');
+      await staff.expect(discountsPath, 409, 'POST', rules);
+      await db.query('UPDATE inventory SET quantity = 6');
+      const first = { ...item, quantity: 1 };
+      const args = { province: address.province, item: first };
+      for (const [code, changes] of [
+        ['INACTIVE', { active: false }],
+        ['FUTURE', { startsAt: new Date(start + 30000).toISOString() }],
+        [
+          'EXPIRED',
+          {
+            startsAt: new Date(start - 300000).toISOString(),
+            endsAt: new Date(start - 1000).toISOString(),
+          },
+        ],
+        ['MINIMUM', { minimumSubtotalVnd: 999999 }],
+      ] as const) {
+        await staff.expect(discountsPath, 201, 'POST', { ...rules, ...changes, code });
+        await customer.expect('/api/shop/quote', 409, 'POST', { ...args, discountCode: code });
+      }
+      await customer.expect('/api/shop/quote', 409, 'POST', { ...args, discountCode: 'UNKNOWN' });
+      const fixed = await staff.expect<DiscountView>(discountsPath, 201, 'POST', {
+        ...rules,
+        code: 'FIXED',
+        kind: 'fixed',
+        value: 999999,
+        usageLimit: null,
+      });
+      const fixedQuote = await customer.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
+        ...args,
+        discountCode: fixed.code,
+      });
+      assert.deepEqual([fixedQuote.discountVnd, fixedQuote.totalVnd], [110000, 25000]);
+
+      const discountPath = discountsPath + '/' + offer.id;
+      const original = await customer.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
+        ...args,
+        discountCode: 'demo10',
+      });
+      assert.deepEqual(
+        [original.discountCode, original.discountVnd, original.totalVnd],
+        ['DEMO10', 11000, 124000],
+      );
+      await staff.expect(discountPath, 200, 'PUT', { ...rules, value: 20 });
+      await customer.expect('/api/shop/orders', 409, 'POST', {
+        ...address,
+        item: first,
+        quoteId: original.quoteId,
+        discountCode: offer.code,
+        checkoutKey: randomUUID(),
+      });
+      const rivals = await Promise.all(
+        [first, scarce].map(async (product) => {
+          const guest = browser(origin);
+          const preview = await guest.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
+            ...args,
+            item: product,
+            discountCode: offer.code,
+          });
+          return {
+            guest,
+            preview,
+            checkout: {
+              ...address,
+              item: product,
+              quoteId: preview.quoteId,
+              discountCode: offer.code,
+              checkoutKey: randomUUID(),
+            },
+          };
+        }),
+      );
+      const placements = await Promise.all(
+        rivals.map(({ guest, checkout }) => guest.call('/api/shop/orders', 'POST', checkout)),
+      );
+      assert.deepEqual(placements.map(({ status }) => status).sort(), [201, 409]);
+      const discountedIndex = placements.findIndex(({ status }) => status === 201);
+      const { code: discountedOrder } = (await placements[discountedIndex].json()) as {
+        code: string;
+      };
+      const { guest, checkout: discountedCheckout, preview } = rivals[discountedIndex];
+      assert.equal(
+        (await guest.expect<{ code: string }>('/api/shop/orders', 200, 'POST', discountedCheckout))
+          .code,
+        discountedOrder,
+      );
+      const receipt = await guest.expect<OrderView>('/api/shop/orders/' + discountedOrder, 200);
+      assert.deepEqual(
+        [receipt.discountCode, receipt.discountVnd, receipt.totalVnd],
+        [offer.code, preview.discountVnd, preview.totalVnd],
+      );
+      assert.equal(
+        (await staff.expect<DiscountView[]>(discountsPath, 200)).find(({ id }) => id === offer.id)
+          ?.uses,
+        1,
+      );
+      assert.equal((await staff.call(discountPath, 'DELETE')).status, 204);
+      assert.equal(
+        (await guest.expect<OrderView>('/api/shop/orders/' + discountedOrder, 200)).discountCode,
+        offer.code,
+      );
+      await db.query("UPDATE shipping_methods SET fee_vnd = 0 WHERE scope = 'ho_chi_minh_city'");
+      const zeroQuote = await customer.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
+        ...args,
+        discountCode: fixed.code,
+      });
+      assert.equal(zeroQuote.totalVnd, 0);
+      const freeOrder = await customer.expect<{ code: string }>('/api/shop/orders', 201, 'POST', {
+        ...address,
+        item: first,
+        quoteId: zeroQuote.quoteId,
+        discountCode: fixed.code,
+        checkoutKey: randomUUID(),
+      });
+      const free = await customer.expect<OrderView>('/api/shop/orders/' + freeOrder.code, 200);
+      assert.equal(free.status, 'paid');
+      assert.equal(free.bankTransfer, null);
     } finally {
       try {
         if (server && server.exitCode === null) {

@@ -63,3 +63,6 @@
 .review-error {
   color: var(--error);
 }
+.admin-discounts-link {
+  margin-inline-start: 1rem;
+}

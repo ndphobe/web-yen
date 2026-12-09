@@ -127,8 +127,14 @@
 - Đã kiểm tra lint, type-check, build, shop và auth. Kiểm thử trên Chrome với tài khoản ngân hàng mẫu, giải mã PNG để kiểm tra BIN, tài khoản, số tiền, mã đơn và CRC. Chưa thực hiện giao dịch ngân hàng thật.
 - Thêm webhook SePay xác thực HMAC để duyệt tự động khi đúng tài khoản MB, mã đơn và số tiền. Đã thử chữ ký sai, quá hạn, giao dịch lệch và gửi trùng trên PostgreSQL tạm. Chrome tự cập nhật trạng thái sau khi nhận webhook giả lập. Cấu hình SePay Test Mode và Live được ghi trong README.
 
+## Giai đoạn 7 · Mã giảm giá
+
+- Admin tạo, sửa, bật, tắt và xóa mã với giá trị cố định hoặc phần trăm, tiền sản phẩm tối thiểu, giới hạn lượt và mốc thời gian. Các thao tác thay đổi có audit log.
+- Checkout kiểm tra mã khi báo giá và khi tạo đơn. Ghi nhận mã và số tiền giảm theo từng đơn. Khóa hàng dữ liệu mã khi đặt hàng để các đơn đồng thời không vượt giới hạn.
+- Đã kiểm tra lint, type-check, build, luồng trình duyệt ở 390 và 1440 px và kiểm thử tích hợp shop với PostgreSQL cho mã không hợp lệ, báo giá cũ, hóa đơn và lượt dùng cuối.
+
 ### Việc tiếp theo
 
 - Bản sửa local `fix: load database environment in Angular dev server` nạp `.env` khi Express khởi động bằng Angular CLI. Kiểm tra trên phiên `ng s -o` ở cổng 4200 trả HTTP 200, API có 10 sản phẩm và trang đầu có 8 thẻ. Tệp thay đổi là `src/server.ts`, `README.md` và tệp này. Lấy SHA bản sửa bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
-- Mã giảm giá thuộc giai đoạn 7. Việc quản lý hủy đơn và hoàn tồn sẽ đi cùng luồng trạng thái tương ứng.
+- Tiếp tục các chức năng quản trị cửa hàng. Quản lý hủy đơn và hoàn tồn đi cùng luồng trạng thái tương ứng.
 - Khi tiếp tục ở session mới, chạy `git pull origin main` và `git status`, sau đó đọc `README.md`, `package.json` và tệp này.

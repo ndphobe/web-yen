@@ -13,6 +13,9 @@ import { authMessage } from './access';
     <main class="account-shell">
       <h1>Khu vực quản trị</h1>
       <a routerLink="/tai-khoan">Về tài khoản</a>
+      <a routerLink="/admin/ma-giam-gia" class="store-link admin-discounts-link"
+        >Quản lý mã giảm giá</a
+      >
       <section class="review-queue" aria-labelledby="payments-title">
         <div class="review-heading">
           <h2 id="payments-title">Đối soát VietQR</h2>

@@ -43,6 +43,8 @@ export class Checkout implements OnInit {
   private key?: string;
   protected readonly items = signal<CartLine[]>([]);
   protected readonly quote = signal<CheckoutQuote | null>(null);
+  protected readonly discount = new FormControl('', { nonNullable: true });
+  protected readonly quoteError = signal('');
   protected readonly addresses = signal<SavedAddress[]>([]);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
@@ -98,9 +100,14 @@ export class Checkout implements OnInit {
   ];
 
   constructor() {
-    this.deliveryForm.controls.province.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.quote.set(null));
+    this.deliveryForm.controls.province.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.quote.set(null);
+      this.quoteError.set('');
+    });
+    this.discount.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.quote.set(null);
+      this.quoteError.set('');
+    });
   }
 
   async ngOnInit() {
@@ -196,6 +203,7 @@ export class Checkout implements OnInit {
   }
 
   protected async refreshQuote() {
+    if (this.busy()) return;
     const control = this.deliveryForm.controls.province;
     if (control.invalid) {
       control.markAsTouched();
@@ -203,21 +211,33 @@ export class Checkout implements OnInit {
       return;
     }
     const province = control.value.trim();
-    if (this.busy()) return;
+    const code = this.discount.value.trim().toUpperCase();
+    if (code && !/^[A-Z0-9_-]{1,32}$/.test(code)) {
+      this.quoteError.set('Mã giảm giá chỉ dùng chữ, số, dấu gạch ngang hoặc gạch dưới.');
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
+    this.quoteError.set('');
     this.quote.set(null);
     try {
-      const quote = await this.api.quote(province, this.item);
-      if (control.value.trim() === province) {
+      const quote = await this.api.quote(province, this.item, code || undefined);
+      if (control.value.trim() === province && this.discount.value.trim().toUpperCase() === code) {
         this.quote.set(quote);
         this.items.set(quote.items);
       }
     } catch (error) {
-      this.error.set(authMessage(error));
+      if (control.value.trim() === province && this.discount.value.trim().toUpperCase() === code) {
+        this.quoteError.set(authMessage(error));
+      }
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected removeDiscount() {
+    this.discount.setValue('');
+    if (this.deliveryForm.controls.province.valid) void this.refreshQuote();
   }
 
   protected async place() {
@@ -240,13 +260,18 @@ export class Checkout implements OnInit {
       const { code } = await this.api.place({
         ...this.deliveryForm.getRawValue(),
         item: this.item,
+        discountCode: quote.discountCode,
         quoteId: quote.quoteId,
         checkoutKey: this.key,
       });
       await this.router.navigate(['/don-hang', code]);
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 409) this.quote.set(null);
-      this.error.set(authMessage(error));
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        this.quote.set(null);
+        this.quoteError.set(authMessage(error));
+      } else {
+        this.error.set(authMessage(error));
+      }
     } finally {
       this.busy.set(false);
     }

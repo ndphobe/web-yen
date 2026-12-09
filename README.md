@@ -97,6 +97,12 @@ Bản v2 dùng tỉnh/thành và phường/xã hiện hành. Bản v1 dùng tên
 - Chạy `npm run build` rồi `npm run test:shop` để kiểm thử bằng dữ liệu mẫu ngay tại máy. Để thử với SePay Test Mode, dùng cơ sở dữ liệu và tài khoản ngân hàng mẫu cùng khóa HMAC riêng. Chọn **Nhận qua SePay CLI** và chuyển tiếp tới `http://localhost:4200/api/webhooks/sepay` bằng lệnh SePay hiển thị. Mô phỏng giao dịch tiền vào bằng số tiền và mã đơn trên trang chi tiết. Xem [hướng dẫn SePay Test Mode](https://developer.sepay.vn/vi/sepay-webhooks/test-mode/bat-dau-nhanh).
 - Khi nhận giao dịch thật, cấu hình webhook Live với URL HTTPS công khai, khóa HMAC riêng và tài khoản MB Bank thực tế.
 
+### Mã giảm giá
+
+- Đăng nhập admin và mở `/admin/ma-giam-gia` để tạo, sửa, bật, tắt hoặc xóa mã. Giới hạn lượt dùng và thời điểm kết thúc có thể để trống. Các mốc thời gian dùng giờ Việt Nam.
+- Tại thanh toán, nhập mã và bấm **Áp dụng mã và tính tổng**. Mức tối thiểu và phần giảm tính trên tiền sản phẩm. Giảm theo phần trăm làm tròn xuống đến đồng. Tiền giảm tối đa bằng tiền sản phẩm.
+- Máy chủ kiểm tra lại điều kiện mã khi đặt hàng. Lượt dùng, số tiền giảm đã áp dụng và đơn hàng được lưu cùng một giao dịch. Đơn cũ vẫn hiển thị mã đã dùng sau khi mã bị sửa hoặc xóa.
+
 ## Kiến trúc và giả định
 
 - Giữ Angular 21, TypeScript, CSS theo component, Angular SSR và Express hiện có. Express sẽ phục vụ API cùng origin để storefront và khu vực admin chia sẻ cơ chế phiên làm việc.
