@@ -19,6 +19,7 @@ import type {
 import { AuthError, digest } from '../auth/security.mts';
 import { db } from '../database.mts';
 import { bankTransfer } from './vietqr.mts';
+import { sepaySecret } from './sepay-config.mts';
 import {
   type CartOwner,
   databaseInt,
@@ -267,6 +268,7 @@ export async function readOrder(shopper: Shopper, code: string): Promise<OrderVi
       return {
         ...summary(order),
         bankTransfer: order.status === 'awaiting_payment' ? bankTransfer() : null,
+        autoPayment: Boolean(sepaySecret() && bankTransfer()),
         recipient: {
           recipientName: order.recipientName,
           phone: order.phone,

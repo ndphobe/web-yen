@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, inject, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, from, map, of, startWith, switchMap, tap } from 'rxjs';
@@ -49,6 +49,42 @@ export class OrderPage {
   protected readonly lineTotal = formatLineTotal;
   protected readonly date = formatOrderDate;
   protected readonly status = orderLabel;
+  private refreshingPayment = false;
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const timer = setInterval(() => void this.refreshPayment(), 4000);
+      destroyRef.onDestroy(() => clearInterval(timer));
+    });
+  }
+
+  private async refreshPayment() {
+    const state = this.state();
+    if (this.invoice() || state.status !== 'ready' || this.refreshingPayment || this.paymentBusy())
+      return;
+    const order = this.updatedOrder() ?? state.order;
+    if (
+      !order.autoPayment ||
+      (order.status !== 'awaiting_payment' && order.status !== 'awaiting_confirmation')
+    )
+      return;
+    this.refreshingPayment = true;
+    try {
+      const latest = await this.api.order(order.code);
+      if (
+        this.route.snapshot.paramMap.get('code') === order.code &&
+        !this.paymentBusy() &&
+        latest.status !== order.status
+      ) {
+        this.updatedOrder.set(latest);
+      }
+    } catch {
+      // The next check can recover from a temporary connection failure.
+    } finally {
+      this.refreshingPayment = false;
+    }
+  }
 
   protected async reportPayment(code: string) {
     if (this.paymentBusy()) return;

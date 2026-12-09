@@ -88,6 +88,7 @@ export interface PaymentReview extends OrderSummary {
 
 export interface OrderView extends OrderSummary, OrderTotals {
   bankTransfer: BankTransfer | null;
+  autoPayment: boolean;
   recipient: Omit<DeliveryAddress, 'email' | 'note'> & {
     email: string | null;
     note: string | null;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
@@ -80,6 +80,7 @@ test(
         PORT: '0',
         VIETQR_ACCOUNT_NUMBER: '0000000123',
         VIETQR_ACCOUNT_NAME: 'TAI KHOAN KIEM THU',
+        SEPAY_WEBHOOK_SECRET: randomBytes(32).toString('hex'),
       };
       await promisify(execFile)(process.execPath, ['db/migrate.mts'], { env, timeout: 8000 });
       db = new Client({ connectionString: dbUrl.href, connectionTimeoutMillis: 5000 });
@@ -325,6 +326,110 @@ test(
         'SELECT action FROM admin_audit_logs WHERE actor_id IS NOT NULL ORDER BY action',
       );
       assert.deepEqual(audit.rows, [{ action: 'payment.confirm' }, { action: 'payment.reject' }]);
+
+      const winnerIndex = purchases.findIndex(({ status }) => status === 201);
+      const { code: automaticCode } = (await purchases[winnerIndex].json()) as { code: string };
+      const winner = contest[winnerIndex].guest;
+      const automaticPath = `/api/shop/orders/${automaticCode}`;
+      const event = {
+        id: 12345,
+        gateway: 'MBBank',
+        accountNumber: env.VIETQR_ACCOUNT_NUMBER,
+        transferType: 'in',
+        transferAmount: 245000,
+        content: `CHUYEN KHOAN ${automaticCode.replaceAll('-', '')} CAM ON`,
+        code: null,
+      };
+      async function notify(
+        data: typeof event,
+        { secondsAgo = 0, secret = env.SEPAY_WEBHOOK_SECRET } = {},
+      ) {
+        const body = JSON.stringify(data, null, 2);
+        const time = String(Math.floor(Date.now() / 1000) - secondsAgo);
+        const signature = createHmac('sha256', secret).update(`${time}.${body}`).digest('hex');
+        return fetch(origin + '/api/webhooks/sepay', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-sepay-timestamp': time,
+            'x-sepay-signature': 'sha256=' + signature,
+          },
+          body,
+          signal: AbortSignal.timeout(5000),
+        });
+      }
+      assert.equal((await notify(event, { secret: 'incorrect' })).status, 401);
+      assert.equal((await notify(event, { secondsAgo: 301 })).status, 401);
+      for (const invalid of [
+        { transferAmount: 244999 },
+        { transferAmount: 245001 },
+        { transferType: 'out' },
+        { gateway: 'Other Bank' },
+        { accountNumber: '999999' },
+        { content: 'No order code' },
+        { content: `${automaticCode} ${guestOrder.code}` },
+      ]) {
+        const response = await notify({ ...event, ...invalid });
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), { success: true });
+      }
+      assert.equal((await winner.expect<OrderView>(automaticPath, 200)).status, 'awaiting_payment');
+      const deliveries = await Promise.all([notify(event), notify(event)]);
+      assert.deepEqual(
+        deliveries.map(({ status }) => status),
+        [200, 200],
+      );
+      assert.deepEqual(
+        (await winner.expect<OrderView>(automaticPath, 200)).history.map(({ status }) => status),
+        ['awaiting_payment', 'paid'],
+      );
+
+      const additional = await Promise.all(
+        [browser(origin), browser(origin)].map(async (guest) => {
+          const purchase = { ...item, quantity: 1 };
+          const { quoteId, totalVnd } = await guest.expect<CheckoutQuote>(
+            '/api/shop/quote',
+            200,
+            'POST',
+            {
+              province: address.province,
+              item: purchase,
+            },
+          );
+          const { code } = await guest.expect<{ code: string }>('/api/shop/orders', 201, 'POST', {
+            ...address,
+            quoteId,
+            checkoutKey: randomUUID(),
+            item: purchase,
+          });
+          return { guest, code, totalVnd, path: `/api/shop/orders/${code}` };
+        }),
+      );
+      const [reported, untouched] = additional;
+      await reported.guest.expect(`${reported.path}/payment-report`, 200, 'POST', {});
+      const regularTransfer = {
+        ...event,
+        id: 12346,
+        content: reported.code,
+        transferAmount: reported.totalVnd,
+      };
+      assert.equal((await notify(regularTransfer)).status, 200);
+      assert.equal((await notify({ ...regularTransfer, content: untouched.code })).status, 200);
+      assert.equal((await reported.guest.expect<OrderView>(reported.path, 200)).status, 'paid');
+      assert.equal(
+        (await untouched.guest.expect<OrderView>(untouched.path, 200)).status,
+        'awaiting_payment',
+      );
+      const recorded = await db.query(
+        "SELECT status, external_reference FROM payments WHERE provider = 'sepay' ORDER BY external_reference",
+      );
+      assert.deepEqual(
+        recorded.rows,
+        ['12345', '12346'].map((external_reference) => ({
+          status: 'confirmed',
+          external_reference,
+        })),
+      );
     } finally {
       try {
         if (server && server.exitCode === null) {

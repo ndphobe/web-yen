@@ -65,13 +65,22 @@
                 </div>
               </dl>
             </div>
+            @if (order.autoPayment) {
+              <p>Trạng thái đơn tự cập nhật khi cửa hàng nhận đúng số tiền và mã đơn.</p>
+            }
             <button
               class="store-button"
               type="button"
               [disabled]="paymentBusy()"
               (click)="reportPayment(order.code)"
             >
-              {{ paymentBusy() ? 'Đang gửi…' : 'Tôi đã chuyển khoản' }}
+              {{
+                paymentBusy()
+                  ? 'Đang gửi…'
+                  : order.autoPayment
+                    ? 'Báo chuyển khoản thủ công'
+                    : 'Tôi đã chuyển khoản'
+              }}
             </button>
             @if (paymentError()) {
               <p role="alert" class="shop-error">{{ paymentError() }}</p>

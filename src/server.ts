@@ -20,6 +20,7 @@ import { catalog } from '../server/catalog/data.mts';
 import { catalogRouter } from '../server/catalog/router.mts';
 import type { StorefrontContext } from '../shared/catalog.mts';
 import { paymentAdminRouter, shopRouter } from '../server/shop/router.mts';
+import { sepayRouter } from '../server/shop/sepay.mts';
 
 // The Angular CLI can start the Express handler directly, outside the npm start script.
 if (existsSync('.env')) loadEnvFile();
@@ -35,6 +36,7 @@ app.use('/api/account', privateRoutes, accountRouter);
 app.use('/api/admin', privateRoutes, adminRouter, paymentAdminRouter);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/shop', privateRoutes, shopRouter);
+app.use('/api/webhooks/sepay', sepayRouter);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Không tìm thấy yêu cầu.' }));
 app.use('/api', authErrorHandler);
 

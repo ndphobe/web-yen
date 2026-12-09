@@ -87,15 +87,22 @@ Bản v2 dùng tỉnh/thành và phường/xã hiện hành. Bản v1 dùng tên
 - Điền `VIETQR_ACCOUNT_NUMBER` và `VIETQR_ACCOUNT_NAME` trong `.env` rồi khởi động lại máy chủ. Nếu chưa có cấu hình, cửa hàng vẫn tạo đơn và trang chi tiết báo chuyển khoản chưa khả dụng.
 - Trang chi tiết hiển thị VietQR tạo ngay trên máy chủ từ tổng tiền và mã đơn, kèm thông tin nhập tay trên điện thoại. Khách bấm **Tôi đã chuyển khoản** để đưa đơn sang **Chờ xác nhận**.
 - Đăng nhập quản trị và mở `/admin`. Đối chiếu mã đơn và số tiền với giao dịch thực tế trong MB Bank trước khi bấm **Xác nhận** hoặc **Từ chối**. Hai thao tác cập nhật lịch sử đơn và audit log. Nếu bị từ chối, khách liên hệ cửa hàng với mã đơn.
-- Xác nhận thanh toán dùng luồng chuyển trạng thái chung phía máy chủ. Khi nối nhà cung cấp tự động, xác minh chữ ký webhook và đối chiếu số tiền, mã đơn, mã giao dịch trước khi cập nhật đơn.
 - Kiểm thử chạy với tài khoản mẫu trên cơ sở dữ liệu tạm. Có thể chạy lại với `npm run build` và `npm run test:shop`.
+
+### Tự động đối soát VietQR với SePay
+
+- Webhook nhận `POST /api/webhooks/sepay`. Chọn sự kiện **Có tiền vào**, định dạng JSON và xác thực **HMAC-SHA256**. Đặt cùng khóa HMAC (ít nhất 32 ký tự) trên SePay và trong `SEPAY_WEBHOOK_SECRET` của máy chủ. Khởi động lại máy chủ sau khi chỉnh cấu hình.
+- Chọn tài khoản MB Bank khớp `VIETQR_ACCOUNT_NUMBER`. Tắt tùy chọn **Chỉ gửi khi có mã thanh toán** và bộ lọc tiền tố trên SePay để web tự đọc mã đơn `TT-…` từ nội dung chuyển khoản.
+- Đơn chỉ tự chuyển sang **Đã thanh toán** khi chữ ký hợp lệ và giao dịch khớp tài khoản MB Bank, mã đơn, số tiền. Giao dịch đã ghi nhận không được dùng lại. Trường hợp không khớp vẫn có thể báo chuyển khoản để admin đối soát.
+- Chạy `npm run build` rồi `npm run test:shop` để kiểm thử bằng dữ liệu mẫu ngay tại máy. Để thử với SePay Test Mode, dùng cơ sở dữ liệu và tài khoản ngân hàng mẫu cùng khóa HMAC riêng. Chọn **Nhận qua SePay CLI** và chuyển tiếp tới `http://localhost:4200/api/webhooks/sepay` bằng lệnh SePay hiển thị. Mô phỏng giao dịch tiền vào bằng số tiền và mã đơn trên trang chi tiết. Xem [hướng dẫn SePay Test Mode](https://developer.sepay.vn/vi/sepay-webhooks/test-mode/bat-dau-nhanh).
+- Khi nhận giao dịch thật, cấu hình webhook Live với URL HTTPS công khai, khóa HMAC riêng và tài khoản MB Bank thực tế.
 
 ## Kiến trúc và giả định
 
 - Giữ Angular 21, TypeScript, CSS theo component, Angular SSR và Express hiện có. Express sẽ phục vụ API cùng origin để storefront và khu vực admin chia sẻ cơ chế phiên làm việc.
 - Dùng PostgreSQL, Drizzle ORM và migrations SQL có phiên bản. Tiền lưu theo đơn vị đồng Việt Nam bằng số nguyên. Đơn hàng lưu địa chỉ, tên phương thức giao, tên và giá sản phẩm tại thời điểm đặt hàng.
 - Xác thực email dùng mật khẩu băm và cookie phiên. Google OAuth cần thông tin cấu hình riêng. Giá, phí giao hàng, giảm giá và tồn kho được xác thực trên máy chủ.
-- VietQR dùng mã đơn hàng làm nội dung chuyển khoản. Admin đối soát thủ công. Tích hợp tự động về sau đi qua lớp xử lý thanh toán dùng chung để bảo toàn quy tắc chuyển trạng thái.
+- VietQR dùng mã đơn hàng làm nội dung chuyển khoản. SePay có thể tự động đối soát khi được cấu hình. Admin có thể xử lý các yêu cầu đối soát thủ công.
 - Storefront dùng chữ thương hiệu với bảng màu trắng, vàng ánh kim và nâu đậm. Ngữ liệu đánh giá và ảnh dùng để minh họa được ghi rõ trên giao diện.
 
 ## Các checkpoint

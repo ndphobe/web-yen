@@ -125,6 +125,7 @@
 - Trang chi tiết đơn tạo VietQR của MB Bank trên máy chủ theo mã đơn và tổng tiền. Tài khoản nhận lấy từ `.env`. Trang khách và ảnh QR dùng cùng kiểm tra quyền sở hữu đơn.
 - Khách báo đã chuyển khoản, đơn chuyển sang **Chờ xác nhận**. Admin đối soát giao dịch và chọn **Xác nhận** hoặc **Từ chối** tại `/admin`. Cập nhật thanh toán, trạng thái đơn và lịch sử trong cùng giao dịch PostgreSQL. Quyết định của admin có audit log.
 - Đã kiểm tra lint, type-check, build, shop và auth. Kiểm thử trên Chrome với tài khoản ngân hàng mẫu, giải mã PNG để kiểm tra BIN, tài khoản, số tiền, mã đơn và CRC. Chưa thực hiện giao dịch ngân hàng thật.
+- Thêm webhook SePay xác thực HMAC để duyệt tự động khi đúng tài khoản MB, mã đơn và số tiền. Đã thử chữ ký sai, quá hạn, giao dịch lệch và gửi trùng trên PostgreSQL tạm. Chrome tự cập nhật trạng thái sau khi nhận webhook giả lập. Cấu hình SePay Test Mode và Live được ghi trong README.
 
 ### Việc tiếp theo
 

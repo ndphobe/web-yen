@@ -1,9 +1,10 @@
-import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import { adminAuditLogs, orders, orderStatusHistory, payments } from '../../db/schema.mts';
 import type { PaymentDecision, PaymentReview } from '../../shared/shop.mts';
 import { AuthError } from '../auth/security.mts';
 import { db } from '../database.mts';
 import { ownedOrders, type Shopper } from './orders.mts';
+import type { ShopTransaction } from './cart.mts';
 import { bankTransfer } from './vietqr.mts';
 
 type PaymentAction =
@@ -29,6 +30,21 @@ const transitions = {
     paymentTo: 'rejected',
   },
 } as const;
+
+async function updateOrderStatus(
+  tx: ShopTransaction,
+  order: { id: string; status: typeof orders.$inferSelect.status },
+  status: typeof orders.$inferSelect.status,
+  actorId?: string,
+) {
+  await tx.update(orders).set({ status }).where(eq(orders.id, order.id));
+  await tx.insert(orderStatusHistory).values({
+    orderId: order.id,
+    status,
+    previousStatus: order.status,
+    actorId,
+  });
+}
 
 export async function recordPayment(code: string, action: PaymentAction) {
   const transition = transitions[action.kind];
@@ -70,13 +86,7 @@ export async function recordPayment(code: string, action: PaymentAction) {
       )
       .returning({ id: payments.id });
     if (!payment) throw new AuthError(409, 'Đơn hàng không có thanh toán VietQR ở trạng thái này.');
-    await tx.update(orders).set({ status: transition.to }).where(eq(orders.id, order.id));
-    await tx.insert(orderStatusHistory).values({
-      orderId: order.id,
-      status: transition.to,
-      previousStatus: order.status,
-      actorId,
-    });
+    await updateOrderStatus(tx, order, transition.to, actorId);
     if (action.kind !== 'report') {
       await tx.insert(adminAuditLogs).values({
         actorId,
@@ -86,6 +96,53 @@ export async function recordPayment(code: string, action: PaymentAction) {
       });
     }
     return { status: transition.to };
+  });
+}
+
+export async function confirmBankTransfer(code: string, amountVnd: number, reference: string) {
+  await db().transaction(async (tx) => {
+    // Serialize deliveries for a transaction even if they identify different orders.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${'sepay:' + reference}::text, 0))`,
+    );
+    const [previous] = await tx
+      .select({ id: payments.id })
+      .from(payments)
+      .where(and(eq(payments.provider, 'sepay'), eq(payments.externalReference, reference)));
+    if (previous) return;
+
+    const [order] = await tx
+      .select({ id: orders.id, status: orders.status, totalVnd: orders.totalVnd })
+      .from(orders)
+      .where(eq(orders.code, code))
+      .for('update');
+    if (!order || order.totalVnd !== amountVnd) return;
+
+    const pending =
+      order.status === 'awaiting_payment'
+        ? 'pending'
+        : order.status === 'awaiting_confirmation'
+          ? 'awaiting_review'
+          : undefined;
+    if (!pending) return;
+    const [payment] = await tx
+      .update(payments)
+      .set({
+        status: 'confirmed',
+        provider: 'sepay',
+        externalReference: reference,
+        reviewedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(payments.orderId, order.id),
+          eq(payments.provider, 'vietqr_manual'),
+          eq(payments.status, pending),
+          eq(payments.amountVnd, amountVnd),
+        ),
+      )
+      .returning({ id: payments.id });
+    if (payment) await updateOrderStatus(tx, order, 'paid');
   });
 }
 
