@@ -9,6 +9,35 @@
   border-color: var(--error);
 }
 
+.address-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.6rem;
+  border: 1px solid var(--gold);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.address-trigger:hover {
+  background: var(--ivory);
+}
+
+.address-trigger span {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  margin: -0.2rem 0.15rem 0 0;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
 .delivery-error,
 .delivery-hint {
   margin: 0;

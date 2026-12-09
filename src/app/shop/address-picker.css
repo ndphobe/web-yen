@@ -1,0 +1,47 @@
+.address-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 5vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+  border-radius: 0.65rem;
+  background: var(--white);
+  color: var(--ink);
+}
+.address-dialog::backdrop {
+  background: #2d211785;
+}
+.address-dialog h2 {
+  margin: 0 0 1rem;
+  font: 400 1.6rem / 1.2 var(--font-display);
+}
+label {
+  display: block;
+  margin-block: 0.75rem 0.28rem;
+  font-weight: 620;
+}
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid var(--gold);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+.address-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.55rem;
+  margin-top: 1.25rem;
+}
+.outline {
+  background: var(--white);
+  color: var(--bronze);
+}
+button:disabled,
+select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

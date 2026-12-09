@@ -45,7 +45,26 @@
               <label [for]="field.name"
                 >{{ field.label }}{{ field.optional ? ' (tùy chọn)' : '' }}</label
               >
-              @if (field.multiline) {
+              @if (isAddressField(field.name)) {
+                @let value = deliveryForm.controls[field.name].value;
+                <button
+                  #addressTrigger
+                  type="button"
+                  class="address-trigger"
+                  [id]="field.name"
+                  [name]="field.name"
+                  aria-haspopup="dialog"
+                  [attr.aria-label]="field.label + (value ? ', ' + value : '')"
+                  [attr.aria-invalid]="message ? 'true' : null"
+                  [attr.aria-describedby]="describedBy"
+                  (click)="
+                    addressPicker.open(field.name, deliveryForm.getRawValue(), addressTrigger)
+                  "
+                >
+                  {{ value || 'Chọn ' + field.label.toLowerCase() }}
+                  <span aria-hidden="true"></span>
+                </button>
+              } @else if (field.multiline) {
                 <textarea
                   [id]="field.name"
                   [name]="field.name"
@@ -94,7 +113,7 @@
           <p>{{ totals.shipping.name }}</p>
           <app-order-totals [amounts]="totals" />
         } @else {
-          <p class="shop-hint">Nhập tỉnh/thành rồi xem tổng tiền cùng phí giao hàng.</p>
+          <p class="shop-hint">Chọn tỉnh/thành để tính phí giao hàng và tổng tiền.</p>
         }
         <div class="checkout-actions">
           <button
@@ -111,5 +130,6 @@
         </div>
       </section>
     </form>
+    <app-address-picker #addressPicker (selected)="applyAddress($event)" />
   }
 </main>

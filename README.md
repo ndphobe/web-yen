@@ -79,6 +79,9 @@ Khi PostgreSQL và Mailpit sẵn sàng, chạy `npm run build` rồi `npm run te
 - Trong chi tiết đơn, chọn **Xem hóa đơn** rồi **In hóa đơn**. Hộp thoại in của trình duyệt cũng hỗ trợ lưu PDF nếu máy có tùy chọn đó.
 - Chạy `npm run build` rồi `npm run test:shop` để kiểm tra luồng mua hàng. Bài test dùng một database tạm qua cùng kết nối PostgreSQL, nên tài khoản dùng cho test cần quyền tạo database.
 
+Danh mục địa chỉ giao hàng dùng dữ liệu đóng gói từ [Vietnam Provinces Open API](https://provinces.open-api.vn/).
+Bản v2 dùng tỉnh/thành và phường/xã hiện hành. Bản v1 dùng tên địa chỉ cũ và có thêm quận/huyện.
+
 ## Kiến trúc và giả định
 
 - Giữ Angular 21, TypeScript, CSS theo component, Angular SSR và Express hiện có. Express sẽ phục vụ API cùng origin để storefront và khu vực admin chia sẻ cơ chế phiên làm việc.

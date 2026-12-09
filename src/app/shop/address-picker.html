@@ -1,0 +1,72 @@
+<dialog
+  #picker
+  class="address-dialog"
+  aria-labelledby="address-picker-title"
+  (close)="restoreFocus()"
+>
+  <h2 id="address-picker-title">Chọn địa chỉ giao hàng</h2>
+  <label for="address-mode">Danh mục địa chỉ</label>
+  <select
+    id="address-mode"
+    #modeInput
+    (change)="load(modeInput.value === 'legacy' ? 'legacy' : 'current')"
+  >
+    <option value="current" [selected]="mode() === 'current'">
+      Hiện hành · Tỉnh/thành và phường/xã
+    </option>
+    <option value="legacy" [selected]="mode() === 'legacy'">Địa chỉ cũ · Có quận/huyện</option>
+  </select>
+
+  @if (loading()) {
+    <p role="status">Đang tải danh mục địa chỉ…</p>
+  } @else if (failed()) {
+    <p role="alert">Chưa tải được danh mục địa chỉ.</p>
+    <button type="button" class="store-button outline" (click)="load(mode())">Tải lại</button>
+  } @else {
+    <label for="picker-province">Tỉnh/thành</label>
+    <select id="picker-province" #provinceInput (change)="chooseProvince(provinceInput.value)">
+      <option value="" [selected]="!province()">Chọn tỉnh/thành</option>
+      @for (place of provinces(); track place.code) {
+        <option [value]="place.code" [selected]="province()?.code === place.code">
+          {{ place.name }}
+        </option>
+      }
+    </select>
+    @if (mode() === 'legacy') {
+      <label for="picker-district">Quận/huyện</label>
+      <select
+        id="picker-district"
+        #districtInput
+        [disabled]="!province()"
+        (change)="chooseDistrict(districtInput.value)"
+      >
+        <option value="" [selected]="!district()">Chọn quận/huyện</option>
+        @for (place of province()?.districts ?? []; track place.code) {
+          <option [value]="place.code" [selected]="district()?.code === place.code">
+            {{ place.name }}
+          </option>
+        }
+      </select>
+    }
+    <label for="picker-ward">Phường/xã</label>
+    <select
+      id="picker-ward"
+      #wardInput
+      [disabled]="wards().length === 0"
+      (change)="chooseWard(wardInput.value)"
+    >
+      <option value="" [selected]="!ward()">Chọn phường/xã</option>
+      @for (place of wards(); track place.code) {
+        <option [value]="place.code" [selected]="ward()?.code === place.code">
+          {{ place.name }}
+        </option>
+      }
+    </select>
+  }
+  <div class="address-actions">
+    <button type="button" class="store-button outline" (click)="close()">Hủy</button>
+    <button type="button" class="store-button" [disabled]="!ward()" (click)="apply()">
+      Áp dụng địa chỉ
+    </button>
+  </div>
+</dialog>

@@ -13,6 +13,7 @@ import type {
 import { deliveryFields } from '../../../shared/delivery-validation.mts';
 import { type AccountUser, authMessage, type SavedAddress } from '../account/access';
 import { formatLineTotal } from '../storefront/money';
+import { AddressPicker, type AddressSelection } from './address-picker';
 import { OrderTotals } from './order-totals';
 import { ShopApi } from './shop-api';
 
@@ -29,7 +30,7 @@ function deliveryControl(field: DeliveryField) {
 }
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, OrderTotals],
+  imports: [ReactiveFormsModule, RouterLink, AddressPicker, OrderTotals],
   templateUrl: './checkout.html',
   styleUrls: ['./shop.css', './checkout.css'],
 })
@@ -84,9 +85,9 @@ export class Checkout implements OnInit {
       placeholder: 'ten@example.com',
       optional: true,
     },
-    { name: 'province', label: 'Tỉnh/thành', autocomplete: 'shipping address-level1' },
-    { name: 'district', label: 'Quận/huyện', autocomplete: 'shipping address-level2' },
-    { name: 'ward', label: 'Phường/xã', autocomplete: 'shipping address-level3' },
+    { name: 'province', label: 'Tỉnh/thành' },
+    { name: 'district', label: 'Quận/huyện' },
+    { name: 'ward', label: 'Phường/xã' },
     {
       name: 'streetAddress',
       label: 'Địa chỉ cụ thể',
@@ -163,6 +164,17 @@ export class Checkout implements OnInit {
   }
 
   protected readonly linePrice = formatLineTotal;
+
+  protected isAddressField(name: DeliveryField): name is keyof AddressSelection {
+    return name === 'province' || name === 'district' || name === 'ward';
+  }
+
+  protected applyAddress(address: AddressSelection) {
+    const { province, district, ward } = this.deliveryForm.controls;
+    if (province.value !== address.province) province.setValue(address.province);
+    district.setValue(address.district);
+    ward.setValue(address.ward);
+  }
 
   protected useAddress(id: string) {
     const address = this.addresses().find((item) => item.id === id);

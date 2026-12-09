@@ -114,6 +114,11 @@
 | `npm run test:shop` | Đạt trên PostgreSQL tạm. Kiểm tra phí, giá thay đổi, gộp giỏ, retry đồng thời, tranh tồn kho và quyền xem đơn. |
 | Chrome 390 và 1440 px | Kiểm tra thêm giỏ, chỉnh số lượng, mua ngay, checkout, lịch sử, theo dõi, hóa đơn và xuất bản in. |
 
+### Hộp chọn địa chỉ giao hàng
+
+- Ba ô tỉnh/thành, quận/huyện và phường/xã mở cùng một hộp chọn. Danh mục mặc định dùng địa chỉ hiện hành. Chọn danh mục địa chỉ cũ để chọn thêm quận/huyện. Hai danh mục JSON được phục vụ cùng website.
+- Đã kiểm tra lint, kiểu dữ liệu, build, kiểm thử tích hợp shop với PostgreSQL và thao tác trên Chrome ở 390 và 1440 px. Đổi khu vực đặt lại lựa chọn phụ thuộc, hủy giữ giá trị đã áp dụng và phép tính phí dùng tỉnh/thành đã chọn.
+
 ### Việc tiếp theo
 
 - Bản sửa local `fix: load database environment in Angular dev server` nạp `.env` khi Express khởi động bằng Angular CLI. Kiểm tra trên phiên `ng s -o` ở cổng 4200 trả HTTP 200, API có 10 sản phẩm và trang đầu có 8 thẻ. Tệp thay đổi là `src/server.ts`, `README.md` và tệp này. Lấy SHA bản sửa bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
