@@ -1,10 +1,12 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { AdminDashboard } from '../../../shared/admin.mts';
 import type { PaymentDecision, PaymentReview } from '../../../shared/shop.mts';
 import { formatOrderDate } from '../shop/order-display';
 import { ShopApi } from '../shop/shop-api';
 import { formatVnd } from '../storefront/money';
 import { authMessage } from './access';
+import { AdminApi } from './admin-api';
 
 @Component({
   imports: [RouterLink],
@@ -13,9 +15,57 @@ import { authMessage } from './access';
     <main class="account-shell">
       <h1>Khu vực quản trị</h1>
       <a routerLink="/tai-khoan">Về tài khoản</a>
-      <a routerLink="/admin/ma-giam-gia" class="store-link admin-discounts-link"
-        >Quản lý mã giảm giá</a
-      >
+      <nav class="admin-navigation" aria-label="Quản trị cửa hàng">
+        <a class="store-link" routerLink="/admin/san-pham">Sản phẩm và danh mục</a>
+        <a class="store-link" routerLink="/admin/don-hang">Đơn hàng</a>
+        <a class="store-link" routerLink="/admin/khach-hang">Khách hàng</a>
+        <a class="store-link" routerLink="/admin/ma-giam-gia">Mã giảm giá</a>
+      </nav>
+      @if (dashboard(); as overview) {
+        <section aria-labelledby="overview-title">
+          <h2 id="overview-title">Tổng quan</h2>
+          <dl class="admin-overview">
+            <div>
+              <dt>Doanh thu đã ghi nhận</dt>
+              <dd>{{ revenue(overview.paidRevenueVnd) }}</dd>
+            </div>
+            <div>
+              <dt>Đơn hàng</dt>
+              <dd>{{ overview.orders }}</dd>
+            </div>
+            <div>
+              <dt>Sản phẩm đang bật</dt>
+              <dd>{{ overview.products }}</dd>
+            </div>
+            <div>
+              <dt>Khách hàng đang hoạt động</dt>
+              <dd>{{ overview.customers }}</dd>
+            </div>
+          </dl>
+          <details class="admin-audit">
+            <summary>Nhật ký thao tác gần đây</summary>
+            @if (overview.audit.length) {
+              <ul class="review-list">
+                @for (entry of overview.audit; track entry.id) {
+                  <li class="review-item">
+                    <strong>{{ auditLabels[entry.action] ?? entry.action }}</strong>
+                    <span>{{ entry.actor ?? 'Hệ thống' }} · {{ date(entry.createdAt) }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p>Chưa có thao tác quản trị.</p>
+            }
+          </details>
+        </section>
+      } @else if (overviewError()) {
+        <p role="alert" class="review-error">{{ overviewError() }}</p>
+        <button class="store-button secondary-action" type="button" (click)="loadOverview()">
+          Tải lại tổng quan
+        </button>
+      } @else {
+        <p role="status">Đang tải tổng quan…</p>
+      }
       <section class="review-queue" aria-labelledby="payments-title">
         <div class="review-heading">
           <h2 id="payments-title">Đối soát VietQR</h2>
@@ -115,6 +165,33 @@ import { authMessage } from './access';
 })
 export class Admin implements OnInit {
   private readonly api = inject(ShopApi);
+  private readonly store = inject(AdminApi);
+  protected readonly dashboard = signal<AdminDashboard | null>(null);
+  protected readonly overviewError = signal('');
+  private readonly currency = new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  });
+  protected readonly auditLabels: Partial<Record<string, string>> = {
+    'category.create': 'Tạo danh mục',
+    'category.update': 'Sửa danh mục',
+    'category.delete': 'Xóa danh mục',
+    'product.create': 'Tạo sản phẩm',
+    'product.update': 'Sửa sản phẩm',
+    'product.hide': 'Ẩn sản phẩm',
+    'inventory.update': 'Cập nhật tồn kho',
+    'order.preparing': 'Chuẩn bị đơn',
+    'order.shipping': 'Giao đơn',
+    'order.delivered': 'Hoàn tất giao đơn',
+    'order.cancelled': 'Hủy đơn',
+    'user.enable': 'Bật tài khoản khách',
+    'user.disable': 'Vô hiệu hóa tài khoản khách',
+    'discount.create': 'Tạo mã giảm giá',
+    'discount.update': 'Sửa mã giảm giá',
+    'discount.delete': 'Xóa mã giảm giá',
+    'payment.confirm': 'Xác nhận thanh toán',
+    'payment.reject': 'Từ chối thanh toán',
+  };
   protected readonly rows = signal<PaymentReview[] | null>(null);
   protected readonly selection = signal<{ code: string; decision: PaymentDecision } | null>(null);
   protected readonly busy = signal(false);
@@ -125,6 +202,20 @@ export class Admin implements OnInit {
 
   ngOnInit() {
     void this.reload();
+    void this.loadOverview();
+  }
+
+  protected revenue(amount: string) {
+    return this.currency.format(BigInt(amount));
+  }
+
+  protected async loadOverview() {
+    this.overviewError.set('');
+    try {
+      this.dashboard.set(await this.store.dashboard());
+    } catch (error) {
+      this.overviewError.set(authMessage(error));
+    }
   }
 
   protected async reload() {
@@ -158,5 +249,6 @@ export class Admin implements OnInit {
       this.busy.set(false);
     }
     await this.reload();
+    void this.loadOverview();
   }
 }

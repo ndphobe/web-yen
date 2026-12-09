@@ -133,8 +133,15 @@
 - Checkout kiểm tra mã khi báo giá và khi tạo đơn. Ghi nhận mã và số tiền giảm theo từng đơn. Khóa hàng dữ liệu mã khi đặt hàng để các đơn đồng thời không vượt giới hạn.
 - Đã kiểm tra lint, type-check, build, luồng trình duyệt ở 390 và 1440 px và kiểm thử tích hợp shop với PostgreSQL cho mã không hợp lệ, báo giá cũ, hóa đơn và lượt dùng cuối.
 
+## Giai đoạn 8 · Quản trị cửa hàng
+
+- Dashboard hiển thị doanh thu đã ghi nhận, số đơn, số sản phẩm đang bật, khách đang hoạt động và nhật ký gần đây. Quản trị viên quản lý sản phẩm, danh mục, ảnh theo URL và tồn kho. Sản phẩm có thể ẩn khỏi cửa hàng để giữ tham chiếu trong đơn cũ.
+- Có danh sách và chi tiết đơn, lọc theo mã hoặc trạng thái, cập nhật chuẩn bị, giao và hoàn tất. Hủy đơn chưa báo chuyển khoản hoặc bị từ chối thanh toán trả tồn một lần. Hủy đơn đã nhận tiền cần quy trình hoàn tiền riêng.
+- Quản lý khách hàng gồm tìm theo tên hoặc email, vô hiệu hóa và bật lại. Vô hiệu hóa thu hồi phiên đang mở. API và các trang quản trị dùng kiểm tra quyền admin hiện có.
+- Đã chạy lint, type-check, build, kiểm thử shop, auth và Chrome ở 390/1440 px. Kiểm tra quyền truy cập, tạo sản phẩm kèm ảnh, tồn kho, hủy trùng, hoàn tồn, chuyển trạng thái giao hàng và thu hồi phiên.
+
 ### Việc tiếp theo
 
 - Bản sửa local `fix: load database environment in Angular dev server` nạp `.env` khi Express khởi động bằng Angular CLI. Kiểm tra trên phiên `ng s -o` ở cổng 4200 trả HTTP 200, API có 10 sản phẩm và trang đầu có 8 thẻ. Tệp thay đổi là `src/server.ts`, `README.md` và tệp này. Lấy SHA bản sửa bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
-- Tiếp tục các chức năng quản trị cửa hàng. Quản lý hủy đơn và hoàn tồn đi cùng luồng trạng thái tương ứng.
+- Tiếp tục giai đoạn 9 về SEO, giao diện và rà soát bảo mật.
 - Khi tiếp tục ở session mới, chạy `git pull origin main` và `git status`, sau đó đọc `README.md`, `package.json` và tệp này.

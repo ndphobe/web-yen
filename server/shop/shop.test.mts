@@ -5,6 +5,13 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { Client } from 'pg';
+import type {
+  AdminCategory,
+  AdminDashboard,
+  AdminPage,
+  AdminProduct,
+  AdminUser,
+} from '../../shared/admin.mts';
 import type { DiscountView } from '../../shared/discounts.mts';
 import { databaseConnectionString } from '../../db/connection.mts';
 import type {
@@ -566,6 +573,134 @@ test(
       const free = await customer.expect<OrderView>('/api/shop/orders/' + freeOrder.code, 200);
       assert.equal(free.status, 'paid');
       assert.equal(free.bankTransfer, null);
+
+      const adminRoot = '/api/admin';
+      await visitor.expect(adminRoot + '/overview', 401);
+      await customer.expect(adminRoot + '/products', 403);
+      await customer.expect(adminRoot + '/orders/' + automaticCode, 403);
+      const categoryInput = {
+        name: 'Danh mục admin',
+        slug: 'admin-thu-nghiem',
+        description: 'Kiểm thử danh mục',
+        active: true,
+      };
+      const category = await staff.expect<AdminCategory>(
+        adminRoot + '/categories',
+        201,
+        'POST',
+        categoryInput,
+      );
+      await staff.expect(adminRoot + '/categories', 409, 'POST', categoryInput);
+      const productInput = {
+        name: 'Yến admin kiểm thử',
+        slug: 'yen-admin',
+        description: 'Kiểm thử sản phẩm',
+        active: true,
+        featured: false,
+        categoryId: category.id,
+        priceVnd: 92000,
+        weightGrams: 70,
+        images: [{ url: '/images/storefront/yen-chung-san.webp', alt: 'Ảnh yến' }],
+      };
+      await staff.expect(adminRoot + '/products', 400, 'POST', {
+        ...productInput,
+        images: [{ url: 'http://example.test/unsafe', alt: 'Ảnh' }],
+      });
+      const product = await staff.expect<{ id: string }>(
+        adminRoot + '/products',
+        201,
+        'POST',
+        productInput,
+      );
+      const productPath = adminRoot + '/products/' + product.id;
+      const categoryPath = adminRoot + '/categories/' + category.id;
+      await staff.expect(categoryPath, 409, 'DELETE');
+      await staff.expect(productPath, 200, 'PUT', { ...productInput, priceVnd: 96000 });
+      const listed = (
+        await staff.expect<AdminPage<AdminProduct>>(adminRoot + '/products?q=yen-admin', 200)
+      ).entries[0];
+      assert.deepEqual(
+        [listed.priceVnd, listed.quantity, listed.images[0]],
+        [96000, 0, productInput.images[0]],
+      );
+      await staff.expect(productPath + '/inventory', 200, 'PATCH', {
+        expectedQuantity: 0,
+        quantity: 2,
+      });
+      await staff.expect(productPath + '/inventory', 409, 'PATCH', {
+        expectedQuantity: 0,
+        quantity: 9,
+      });
+      const cancellableBuyer = browser(origin);
+      const adminItem = { slug: productInput.slug, quantity: 1 };
+      const { quoteId: adminQuoteId } = await cancellableBuyer.expect<CheckoutQuote>(
+        '/api/shop/quote',
+        200,
+        'POST',
+        { province: address.province, item: adminItem },
+      );
+      const { code: cancellableCode } = await cancellableBuyer.expect<{ code: string }>(
+        '/api/shop/orders',
+        201,
+        'POST',
+        {
+          ...address,
+          item: adminItem,
+          quoteId: adminQuoteId,
+          checkoutKey: randomUUID(),
+        },
+      );
+      const cancellablePath = adminRoot + '/orders/' + cancellableCode;
+      const paidPath = adminRoot + '/orders/' + automaticCode;
+      const detail = await staff.expect<OrderView>(cancellablePath, 200);
+      assert.equal(detail.recipient.phone, address.phone);
+      await staff.expect(cancellablePath, 409, 'PATCH', { status: 'paid' });
+      const cancels = await Promise.all(
+        [1, 2].map(() => staff.call(cancellablePath, 'PATCH', { status: 'cancelled' })),
+      );
+      assert.deepEqual(
+        cancels.map(({ status }) => status),
+        [200, 200],
+      );
+      assert.equal(
+        (await staff.expect<AdminPage<AdminProduct>>(adminRoot + '/products?q=yen-admin', 200))
+          .entries[0].quantity,
+        2,
+      );
+      const cancelled = await cancellableBuyer.expect<OrderView>(
+        '/api/shop/orders/' + cancellableCode,
+        200,
+      );
+      assert.deepEqual(
+        cancelled.history.map(({ status }) => status),
+        ['awaiting_payment', 'cancelled'],
+      );
+      await staff.expect(paidPath, 409, 'PATCH', { status: 'cancelled' });
+      await staff.expect(paidPath, 409, 'PATCH', { status: 'shipping' });
+      for (const status of ['preparing', 'shipping', 'delivered']) {
+        assert.equal(
+          (await staff.expect<OrderView>(paidPath, 200, 'PATCH', { status })).status,
+          status,
+        );
+      }
+      assert.equal((await staff.call(productPath, 'DELETE')).status, 204);
+      await cancellableBuyer.expect('/api/shop/quote', 409, 'POST', {
+        province: address.province,
+        item: adminItem,
+      });
+      const accounts = await staff.expect<AdminPage<AdminUser>>(
+        adminRoot + '/users?q=' + encodeURIComponent(credentials.email),
+        200,
+      );
+      assert.equal(accounts.entries.length, 1);
+      const customerPath = adminRoot + '/users/' + accounts.entries[0].id;
+      await staff.expect(customerPath, 200, 'PATCH', { active: false });
+      assert.equal(await anotherSession.expect('/api/auth/me', 200), null);
+      await staff.expect(customerPath, 200, 'PATCH', { active: true });
+      assert.equal(await anotherSession.expect('/api/auth/me', 200), null);
+      const dashboard = await staff.expect<AdminDashboard>(adminRoot + '/overview', 200);
+      assert.ok(BigInt(dashboard.paidRevenueVnd) >= 245000n);
+      assert.ok(dashboard.audit.some(({ action }) => action === 'order.delivered'));
     } finally {
       try {
         if (server && server.exitCode === null) {

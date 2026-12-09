@@ -109,7 +109,7 @@ async function readCategories(reader: Reader) {
   return rows.map((row) => ({ ...row, image: illustration(row.slug) }));
 }
 
-function validImage(url: string): boolean {
+export function validImage(url: string): boolean {
   if (/^\/(?![/\\])[^\\\s]*$/.test(url)) return true;
   return URL.canParse(url) && new URL(url).protocol === 'https:';
 }

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, asc, desc, eq, gte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, or, sql, type SQL } from 'drizzle-orm';
 import {
   cartItems,
   discountUsages,
@@ -235,13 +235,13 @@ export async function placeOrder(shopper: Shopper, owner: CartOwner, input: Plac
   });
 }
 
-const summaryFields = {
+export const summaryFields = {
   code: orders.code,
   status: orders.status,
   totalVnd: orders.totalVnd,
   createdAt: orders.createdAt,
 };
-function summary(row: Omit<OrderSummary, 'createdAt'> & { createdAt: Date }): OrderSummary {
+export function summary(row: Omit<OrderSummary, 'createdAt'> & { createdAt: Date }): OrderSummary {
   return {
     code: row.code,
     status: row.status,
@@ -260,12 +260,16 @@ export async function listOrders(shopper: Shopper) {
 }
 
 export async function readOrder(shopper: Shopper, code: string): Promise<OrderView> {
+  return readOrderMatching(code, ownedOrders(shopper));
+}
+
+export async function readOrderMatching(code: string, owner?: SQL): Promise<OrderView> {
   return db().transaction(
     async (reader) => {
       const [order] = await reader
         .select()
         .from(orders)
-        .where(and(eq(orders.code, code), ownedOrders(shopper)));
+        .where(and(eq(orders.code, code), owner));
       if (!order)
         throw new AuthError(404, 'Không tìm thấy đơn hàng trong tài khoản hoặc phiên này.');
       const [items, history, [discount]] = await Promise.all([

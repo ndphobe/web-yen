@@ -8,6 +8,7 @@ import express from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnvFile } from 'node:process';
+import { storeAdminRouter } from '../server/admin/router.mts';
 import {
   accountRouter,
   adminRouter,
@@ -33,7 +34,14 @@ const angularApp = new AngularNodeAppEngine();
 const privateRoutes = startPrivateRoutes();
 app.use('/api/auth', privateRoutes, authRouter);
 app.use('/api/account', privateRoutes, accountRouter);
-app.use('/api/admin', privateRoutes, adminRouter, paymentAdminRouter, discountAdminRouter);
+app.use(
+  '/api/admin',
+  privateRoutes,
+  adminRouter,
+  paymentAdminRouter,
+  discountAdminRouter,
+  storeAdminRouter,
+);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/shop', privateRoutes, shopRouter);
 app.use('/api/webhooks/sepay', sepayRouter);

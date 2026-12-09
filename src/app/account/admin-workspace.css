@@ -1,0 +1,98 @@
+.management-grid {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+.management-panel {
+  min-width: 0;
+  padding: clamp(0.9rem, 2.5vw, 1.4rem);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+}
+
+.management-panel form {
+  margin-block: 0.8rem 0;
+}
+
+.catalog-stock {
+  margin-top: 1rem;
+}
+
+.management-actions,
+.management-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.55rem;
+}
+
+.management-filter label {
+  flex: 1 1 12rem;
+}
+
+.management-panel select,
+.management-panel textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--gold);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.management-check {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.management-check input {
+  width: 1.15rem;
+  min-height: 1.15rem;
+  accent-color: var(--bronze);
+}
+
+.management-actions .store-button,
+.management-filter .store-button {
+  width: auto;
+  margin: 0;
+}
+
+.management-secondary {
+  background: var(--white);
+  color: var(--bronze);
+}
+
+.management-list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.management-list li {
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.management-list p {
+  margin: 0.25rem 0;
+}
+
+.management-message {
+  color: var(--error);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (min-width: 52rem) {
+  .management-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}

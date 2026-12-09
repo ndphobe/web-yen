@@ -31,7 +31,7 @@ const transitions = {
   },
 } as const;
 
-async function updateOrderStatus(
+export async function updateOrderStatus(
   tx: ShopTransaction,
   order: { id: string; status: typeof orders.$inferSelect.status },
   status: typeof orders.$inferSelect.status,

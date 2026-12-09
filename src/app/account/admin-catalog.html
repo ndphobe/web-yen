@@ -1,0 +1,232 @@
+<main class="account-shell">
+  <a routerLink="/admin" class="store-link">Về quản trị</a>
+  <h1>Sản phẩm và danh mục</h1>
+  @if (error()) {
+    <p class="management-message" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+
+  <div class="management-grid">
+    <section class="management-panel">
+      <h2>Danh mục</h2>
+      <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+        <label
+          >Tên danh mục <input id="category-name" formControlName="name" maxlength="150" required
+        /></label>
+        <label
+          >Đường dẫn
+          <input
+            formControlName="slug"
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            placeholder="yen-chung"
+            required
+        /></label>
+        <label
+          >Mô tả
+          <textarea formControlName="description" rows="2" maxlength="3000" required></textarea>
+        </label>
+        <label class="management-check"
+          ><input type="checkbox" formControlName="active" /> Hiển thị danh mục</label
+        >
+        <div class="management-actions">
+          <button class="store-button" type="submit" [disabled]="busy()">
+            {{ categoryId() ? 'Lưu danh mục' : 'Tạo danh mục' }}
+          </button>
+          @if (categoryId()) {
+            <button
+              class="store-button management-secondary"
+              type="button"
+              (click)="editCategory()"
+            >
+              Hủy sửa
+            </button>
+          }
+        </div>
+      </form>
+      <ul class="management-list">
+        @for (category of categories(); track category.id) {
+          <li>
+            <strong>{{ category.name }}</strong> · {{ category.active ? 'Hiển thị' : 'Đã ẩn' }}
+            <div class="management-actions">
+              <button
+                class="store-button management-secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="editCategory(category)"
+              >
+                Sửa
+              </button>
+              <button
+                class="store-button management-secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="remove('categories', category.id)"
+              >
+                Xóa
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="management-panel">
+      <h2>{{ productId() ? 'Sửa sản phẩm' : 'Thêm sản phẩm' }}</h2>
+      <form [formGroup]="productForm" (ngSubmit)="saveProduct()">
+        <label
+          >Tên sản phẩm <input id="product-name" formControlName="name" maxlength="150" required
+        /></label>
+        <label
+          >Đường dẫn
+          <input
+            formControlName="slug"
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            placeholder="yen-chung-70g"
+            required
+        /></label>
+        <label
+          >Danh mục
+          <select formControlName="categoryId" required>
+            <option value="">Chọn danh mục</option>
+            @for (category of categories(); track category.id) {
+              <option [value]="category.id">
+                {{ category.name }}{{ category.active ? '' : ' (đã ẩn)' }}
+              </option>
+            }
+          </select>
+        </label>
+        <label
+          >Mô tả
+          <textarea formControlName="description" rows="3" maxlength="3000" required></textarea>
+        </label>
+        <label
+          >Giá (₫) <input type="number" formControlName="priceVnd" min="1" step="1" required
+        /></label>
+        <label
+          >Khối lượng (g)
+          <input type="number" formControlName="weightGrams" min="1" step="1" required
+        /></label>
+        <div class="management-actions">
+          <label class="management-check"
+            ><input type="checkbox" formControlName="active" /> Hiển thị</label
+          >
+          <label class="management-check"
+            ><input type="checkbox" formControlName="featured" /> Nổi bật</label
+          >
+        </div>
+        <section formArrayName="images" aria-label="Hình ảnh sản phẩm">
+          <h3>Hình ảnh</h3>
+          @for (image of images.controls; track image; let i = $index) {
+            <div [formGroupName]="i">
+              <label
+                >Đường dẫn ảnh
+                <input
+                  formControlName="url"
+                  maxlength="500"
+                  placeholder="/images/… hoặc https://…"
+                  required
+              /></label>
+              <label>Mô tả ảnh <input formControlName="alt" maxlength="150" required /></label>
+              <div class="management-actions">
+                <button
+                  class="store-button management-secondary"
+                  type="button"
+                  (click)="images.removeAt(i)"
+                >
+                  Bỏ ảnh
+                </button>
+              </div>
+            </div>
+          }
+          @if (images.length < 8) {
+            <div class="management-actions">
+              <button class="store-button management-secondary" type="button" (click)="addImage()">
+                Thêm ảnh
+              </button>
+            </div>
+          }
+        </section>
+        <div class="management-actions">
+          <button class="store-button" type="submit" [disabled]="busy()">
+            {{ productId() ? 'Lưu sản phẩm' : 'Tạo sản phẩm' }}
+          </button>
+          @if (productId()) {
+            <button class="store-button management-secondary" type="button" (click)="editProduct()">
+              Hủy sửa
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <section class="management-panel catalog-stock">
+    <h2>Sản phẩm và tồn kho</h2>
+    <form class="management-filter" (submit)="$event.preventDefault(); find()">
+      <label>Tên hoặc đường dẫn <input [formControl]="search" maxlength="100" /></label>
+      <button class="store-button management-secondary" type="submit" [disabled]="busy()">
+        Tìm
+      </button>
+    </form>
+    @if (!busy() && !products().length) {
+      <p>Không tìm thấy sản phẩm.</p>
+    }
+    <ul class="management-list">
+      @for (product of products(); track product.id) {
+        <li>
+          <strong>{{ product.name }}</strong>
+          <p>{{ price(product.priceVnd) }} · {{ product.active ? 'Hiển thị' : 'Đã ẩn' }}</p>
+          <form
+            class="management-filter"
+            (submit)="$event.preventDefault(); stock(product, quantity.valueAsNumber)"
+          >
+            <label
+              >Số lượng tồn kho
+              <input #quantity type="number" min="0" step="1" [value]="product.quantity" required
+            /></label>
+            <button class="store-button" type="submit" [disabled]="busy()">Lưu tồn kho</button>
+            <button
+              class="store-button management-secondary"
+              type="button"
+              [disabled]="busy()"
+              (click)="editProduct(product)"
+            >
+              Sửa
+            </button>
+            @if (product.active) {
+              <button
+                class="store-button management-secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="remove('products', product.id)"
+              >
+                Ẩn
+              </button>
+            }
+          </form>
+        </li>
+      }
+    </ul>
+    <div class="management-actions">
+      <button
+        class="store-button management-secondary"
+        type="button"
+        [disabled]="busy() || page() === 1"
+        (click)="load(page() - 1)"
+      >
+        Trang trước
+      </button>
+      <span>Trang {{ page() }}</span>
+      <button
+        class="store-button management-secondary"
+        type="button"
+        [disabled]="busy() || !more()"
+        (click)="load(page() + 1)"
+      >
+        Trang sau
+      </button>
+    </div>
+  </section>
+</main>

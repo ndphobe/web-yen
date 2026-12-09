@@ -62,6 +62,24 @@ export const routes: Routes = [
     data: { mode: 'admin' },
   },
   {
+    path: 'admin/san-pham',
+    title: 'Sản phẩm và danh mục | Thu Thủy',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./account/admin-catalog').then((module) => module.AdminCatalog),
+  },
+  {
+    path: 'admin/don-hang',
+    title: 'Quản lý đơn hàng | Thu Thủy',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./account/admin-orders').then((module) => module.AdminOrders),
+  },
+  {
+    path: 'admin/khach-hang',
+    title: 'Quản lý khách hàng | Thu Thủy',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./account/admin-users').then((module) => module.AdminUsers),
+  },
+  {
     path: 'admin/ma-giam-gia',
     title: 'Mã giảm giá | Thu Thủy',
     canActivate: [adminGuard],

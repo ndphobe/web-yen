@@ -1,0 +1,129 @@
+<main class="account-shell">
+  <a routerLink="/admin" class="store-link">Về quản trị</a>
+  <h1>Quản lý đơn hàng</h1>
+  @if (error()) {
+    <p class="management-message" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  <div class="management-grid">
+    <section class="management-panel">
+      <h2>Danh sách đơn</h2>
+      <form class="management-filter" (submit)="$event.preventDefault(); find()">
+        <label>Mã đơn <input [formControl]="search" maxlength="100" /></label>
+        <label
+          >Trạng thái
+          <select [formControl]="statusFilter">
+            <option value="">Tất cả</option>
+            @for (state of states; track state) {
+              <option [value]="state">{{ labels[state] }}</option>
+            }
+          </select>
+        </label>
+        <button class="store-button management-secondary" type="submit" [disabled]="busy()">
+          Lọc đơn
+        </button>
+      </form>
+      @if (!busy() && !entries().length) {
+        <p>Không có đơn phù hợp.</p>
+      }
+      <ul class="management-list">
+        @for (entry of entries(); track entry.code) {
+          <li>
+            <strong>{{ entry.code }}</strong>
+            <p>{{ labels[entry.status] }} · {{ price(entry.totalVnd) }}</p>
+            <p>{{ date(entry.createdAt) }}</p>
+            <div class="management-actions">
+              <button
+                class="store-button management-secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="open(entry.code)"
+              >
+                Xem đơn {{ entry.code }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+      <div class="management-actions">
+        <button
+          class="store-button management-secondary"
+          type="button"
+          [disabled]="busy() || page() === 1"
+          (click)="load(page() - 1)"
+        >
+          Trang trước
+        </button>
+        <span>Trang {{ page() }}</span>
+        <button
+          class="store-button management-secondary"
+          type="button"
+          [disabled]="busy() || !more()"
+          (click)="load(page() + 1)"
+        >
+          Trang sau
+        </button>
+      </div>
+    </section>
+    <section class="management-panel" aria-label="Chi tiết đơn">
+      @if (detail(); as order) {
+        <h2>{{ order.code }}</h2>
+        <p>
+          <strong>{{ labels[order.status] }}</strong>
+        </p>
+        <div class="management-actions">
+          @for (next of actions[order.status] ?? []; track next) {
+            <button
+              class="store-button"
+              type="button"
+              [disabled]="busy()"
+              (click)="change(order.code, next)"
+            >
+              {{
+                next === 'cancelled'
+                  ? 'Hủy đơn và hoàn tồn'
+                  : 'Chuyển sang ' + labels[next].toLowerCase()
+              }}
+            </button>
+          }
+          @if (order.status === 'awaiting_confirmation') {
+            <a class="store-link" routerLink="/admin" fragment="payments-title">Đối soát VietQR</a>
+          }
+        </div>
+        <h3>Người nhận</h3>
+        <p>{{ order.recipient.recipientName }} · {{ order.recipient.phone }}</p>
+        @if (order.recipient.email) {
+          <p>{{ order.recipient.email }}</p>
+        }
+        <p>
+          {{ order.recipient.streetAddress }}, {{ order.recipient.ward }},
+          @if (order.recipient.district !== 'Không áp dụng') {
+            {{ order.recipient.district }},
+          }
+          {{ order.recipient.province }}
+        </p>
+        @if (order.recipient.note) {
+          <p>{{ order.recipient.note }}</p>
+        }
+        <h3>Sản phẩm</h3>
+        <ul class="management-list">
+          @for (item of order.items; track item.id) {
+            <li>{{ item.productName }} × {{ item.quantity }} · {{ lineTotal(item) }}</li>
+          }
+        </ul>
+        <app-order-totals [amounts]="order" />
+        <h3>Lịch sử trạng thái</h3>
+        <ol>
+          @for (entry of order.history; track entry.id) {
+            <li>{{ labels[entry.status] }} · {{ date(entry.createdAt) }}</li>
+          }
+        </ol>
+      } @else {
+        <h2>Chi tiết đơn</h2>
+        <p>Chọn một đơn để xem thông tin và cập nhật trạng thái.</p>
+      }
+    </section>
+  </div>
+</main>

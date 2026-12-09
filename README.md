@@ -103,6 +103,13 @@ Bản v2 dùng tỉnh/thành và phường/xã hiện hành. Bản v1 dùng tên
 - Tại thanh toán, nhập mã và bấm **Áp dụng mã và tính tổng**. Mức tối thiểu và phần giảm tính trên tiền sản phẩm. Giảm theo phần trăm làm tròn xuống đến đồng. Tiền giảm tối đa bằng tiền sản phẩm.
 - Máy chủ kiểm tra lại điều kiện mã khi đặt hàng. Lượt dùng, số tiền giảm đã áp dụng và đơn hàng được lưu cùng một giao dịch. Đơn cũ vẫn hiển thị mã đã dùng sau khi mã bị sửa hoặc xóa.
 
+### Quản trị cửa hàng
+
+- `/admin` hiển thị số lượng đơn, sản phẩm đang bật, khách hàng đang hoạt động, tổng tiền của các đơn đã ghi nhận thanh toán và 12 thao tác quản trị gần nhất.
+- `/admin/san-pham` quản lý danh mục, sản phẩm, đường dẫn ảnh và tồn kho. Ảnh dùng tệp có sẵn trong website hoặc URL HTTPS. Ẩn sản phẩm gỡ mặt hàng khỏi cửa hàng và giữ tham chiếu trong đơn cũ. Có thể xóa danh mục khi không còn sản phẩm liên kết.
+- `/admin/don-hang` hỗ trợ lọc theo mã và trạng thái, xem chi tiết, chuyển đơn đã thanh toán qua các bước chuẩn bị, giao, hoàn tất. Quản trị viên có thể hủy đơn chưa báo chuyển khoản hoặc đơn bị từ chối thanh toán để trả hàng vào tồn kho. Kiểm tra giao dịch thực tế trước khi hủy. Các đơn đã trả tiền cần xử lý hoàn tiền riêng.
+- `/admin/khach-hang` hỗ trợ tìm khách, vô hiệu hóa và bật lại tài khoản. Vô hiệu hóa thu hồi các phiên đăng nhập của khách. Tài khoản admin được quản lý bằng quy trình riêng.
+
 ## Kiến trúc và giả định
 
 - Giữ Angular 21, TypeScript, CSS theo component, Angular SSR và Express hiện có. Express sẽ phục vụ API cùng origin để storefront và khu vực admin chia sẻ cơ chế phiên làm việc.
