@@ -1,0 +1,21 @@
+.delivery-field {
+  display: grid;
+  align-content: start;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.delivery-field [aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.delivery-error,
+.delivery-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.delivery-error {
+  color: var(--error);
+}

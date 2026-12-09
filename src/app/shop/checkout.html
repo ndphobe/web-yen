@@ -1,4 +1,4 @@
-<main class="store-container shop-page">
+﻿<main class="store-container shop-page">
   <nav class="store-breadcrumb" aria-label="Đường dẫn">
     <a routerLink="/">Trang chủ</a><a routerLink="/gio-hang">Giỏ hàng</a
     ><span aria-current="page">Đặt hàng</span>
@@ -18,7 +18,7 @@
     </div>
   }
   @if (!loading() && items().length > 0) {
-    <form #form="ngForm" (ngSubmit)="place(form)" class="shop-layout">
+    <form #deliveryFormElement [formGroup]="deliveryForm" (ngSubmit)="place()" class="shop-layout">
       <section class="shop-panel" aria-labelledby="delivery-title">
         <h2 id="delivery-title">Thông tin giao hàng</h2>
         @if (addresses().length > 0) {
@@ -35,86 +35,48 @@
           </label>
         }
         <div class="delivery-fields">
-          <label
-            >Họ tên người nhận
-            <input
-              name="recipientName"
-              autocomplete="shipping name"
-              [(ngModel)]="draft.recipientName"
-              required
-              minlength="2"
-              maxlength="100"
-            />
-          </label>
-          <label
-            >Số điện thoại
-            <input
-              type="tel"
-              name="phone"
-              autocomplete="shipping tel"
-              [(ngModel)]="draft.phone"
-              required
-              pattern="(?:0|\+84)[0-9]{9}"
-              maxlength="12"
-            />
-          </label>
-          <label
-            >Email (tùy chọn)
-            <input
-              type="email"
-              name="email"
-              autocomplete="shipping email"
-              [(ngModel)]="draft.email"
-              email
-              maxlength="254"
-            />
-          </label>
-          <label
-            >Tỉnh/thành
-            <input
-              name="province"
-              autocomplete="shipping address-level1"
-              [(ngModel)]="draft.province"
-              (ngModelChange)="quote.set(null)"
-              required
-              maxlength="100"
-            />
-          </label>
-          <label
-            >Quận/huyện
-            <input
-              name="district"
-              autocomplete="shipping address-level2"
-              [(ngModel)]="draft.district"
-              required
-              maxlength="100"
-            />
-          </label>
-          <label
-            >Phường/xã
-            <input
-              name="ward"
-              autocomplete="shipping address-level3"
-              [(ngModel)]="draft.ward"
-              required
-              maxlength="100"
-            />
-          </label>
-          <label class="wide-field"
-            >Địa chỉ cụ thể
-            <input
-              name="streetAddress"
-              autocomplete="shipping street-address"
-              [(ngModel)]="draft.streetAddress"
-              required
-              minlength="3"
-              maxlength="200"
-            />
-          </label>
-          <label class="wide-field"
-            >Ghi chú (tùy chọn)
-            <textarea name="note" rows="3" [(ngModel)]="draft.note" maxlength="500"></textarea>
-          </label>
+          @for (field of fields; track field.name) {
+            @let message = fieldError(field.name);
+            @let describedBy =
+              (
+                (field.hint ? field.name + '-hint ' : '') + (message ? field.name + '-error' : '')
+              ).trim() || null;
+            <div class="delivery-field" [class.wide-field]="field.wide">
+              <label [for]="field.name"
+                >{{ field.label }}{{ field.optional ? ' (tùy chọn)' : '' }}</label
+              >
+              @if (field.multiline) {
+                <textarea
+                  [id]="field.name"
+                  [name]="field.name"
+                  [formControlName]="field.name"
+                  (blur)="deliveryForm.controls[field.name].markAsTouched()"
+                  rows="3"
+                  [attr.aria-invalid]="message ? 'true' : null"
+                  [attr.aria-describedby]="describedBy"
+                ></textarea>
+              } @else {
+                <input
+                  [type]="field.type ?? 'text'"
+                  [id]="field.name"
+                  [name]="field.name"
+                  [formControlName]="field.name"
+                  (blur)="deliveryForm.controls[field.name].markAsTouched()"
+                  [attr.autocomplete]="field.autocomplete"
+                  [attr.placeholder]="field.placeholder"
+                  [attr.required]="field.optional ? null : ''"
+                  [attr.aria-invalid]="message ? 'true' : null"
+                  [attr.aria-describedby]="describedBy"
+                />
+              }
+              @if (message) {
+                <p class="delivery-error" [id]="field.name + '-error'">{{ message }}</p>
+              }
+              @if (field.hint) {
+                <p class="shop-hint delivery-hint" [id]="field.name + '-hint'">{{ field.hint }}</p>
+              }
+            </div>
+          }
         </div>
       </section>
 

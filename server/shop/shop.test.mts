@@ -123,10 +123,17 @@ test(
       assert.equal(guestQuote.totalVnd, 125000);
       const guestOrder = await customer.expect<{ code: string }>('/api/shop/orders', 201, 'POST', {
         ...address,
+        phone: '+84900000000',
         item: { ...item, quantity: 1 },
         checkoutKey: randomUUID(),
         quoteId: guestQuote.quoteId,
       });
+      const guestDetails = await customer.expect<OrderView>(
+        `/api/shop/orders/${guestOrder.code}`,
+        200,
+      );
+      assert.equal(guestDetails.recipient.phone, '+84900000000');
+      assert.equal(guestDetails.recipient.email, null);
       await visitor.expect(`/api/shop/orders/${guestOrder.code}`, 404);
       assert.equal((await customer.expect<CartView>('/api/shop/cart', 200)).items[0].quantity, 3);
 
@@ -150,13 +157,27 @@ test(
         checkoutKey: randomUUID(),
       };
       await customer.expect('/api/shop/orders', 400, 'POST', { ...checkout, totalVnd: 1 });
+      for (const invalid of [
+        { phone: '1900000000' },
+        { phone: '090000000' },
+        { phone: '09000000000' },
+        { phone: '+84090000000' },
+        { email: 'khach@example' },
+        { recipientName: ' ' },
+        { district: '' },
+        { ward: ' ' },
+        { streetAddress: '1' },
+        { note: 'a'.repeat(501) },
+      ]) {
+        await customer.expect('/api/shop/orders', 400, 'POST', { ...checkout, ...invalid });
+      }
       await db.query('UPDATE products SET price_vnd = 110000 WHERE slug = $1', [item.slug]);
       await customer.expect('/api/shop/orders', 409, 'POST', checkout);
       assert.equal((await customer.expect<CartView>('/api/shop/cart', 200)).items[0].quantity, 3);
       const revised = await customer.expect<CheckoutQuote>('/api/shop/quote', 200, 'POST', {
         province: destination.province,
       });
-      const confirmed = { ...checkout, quoteId: revised.quoteId };
+      const confirmed = { ...checkout, email: credentials.email, quoteId: revised.quoteId };
       const responses = await Promise.all([
         customer.call('/api/shop/orders', 'POST', confirmed),
         customer.call('/api/shop/orders', 'POST', confirmed),
@@ -168,6 +189,7 @@ test(
       const saved = await customer.expect<OrderView>(`/api/shop/orders/${order.code}`, 200);
       assert.equal(saved.totalVnd, 370000);
       assert.equal(saved.recipient.province, destination.province);
+      assert.equal(saved.recipient.email, credentials.email);
       assert.equal(saved.items[0].unitPriceVnd, 110000);
       assert.equal(saved.status, 'awaiting_payment');
       assert.equal(saved.history[0].status, 'awaiting_payment');

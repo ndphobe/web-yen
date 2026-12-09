@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { AuthError, emailInput, tokenInput } from '../auth/security.mts';
+import { deliveryFields } from '../../shared/delivery-validation.mts';
+import { AuthError, tokenInput } from '../auth/security.mts';
 import { getSessionUser } from '../auth/store.mts';
 import { changeCart, databaseInt, viewCart } from './cart.mts';
 import { ensureGuest, guestDigest } from './guest.mts';
@@ -12,23 +13,30 @@ const slugInput = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const quantityInput = z.number().int().min(1).max(databaseInt);
 const itemInput = z.strictObject({ slug: slugInput, quantity: quantityInput });
-const field = z.string().normalize().trim().min(1).max(100);
-const provinceInput = z.strictObject({ province: field, item: itemInput.optional() });
+function deliveryInput(field: keyof typeof deliveryFields) {
+  return z
+    .string()
+    .normalize()
+    .trim()
+    .superRefine((value, context) => {
+      const message = deliveryFields[field](value);
+      if (message) context.addIssue({ code: 'custom', message });
+    });
+}
+const provinceInput = z.strictObject({
+  province: deliveryInput('province'),
+  item: itemInput.optional(),
+});
 const orderInput = provinceInput.extend({
-  recipientName: field.min(2),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^(?:0|\+84)[0-9]{9}$/),
-  email: z
-    .string()
-    .trim()
-    .pipe(z.union([emailInput, z.literal('')]))
+  recipientName: deliveryInput('recipientName'),
+  phone: deliveryInput('phone'),
+  email: deliveryInput('email')
+    .transform((value) => value.toLowerCase())
     .default(''),
-  district: field,
-  ward: field,
-  streetAddress: z.string().normalize().trim().min(3).max(200),
-  note: z.string().normalize().trim().max(500).default(''),
+  district: deliveryInput('district'),
+  ward: deliveryInput('ward'),
+  streetAddress: deliveryInput('streetAddress'),
+  note: deliveryInput('note').default(''),
   quoteId: tokenInput,
   checkoutKey: z.uuid(),
 });

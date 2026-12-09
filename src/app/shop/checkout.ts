@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule, NgForm } from '@angular/forms';
+import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -9,15 +10,28 @@ import type {
   DeliveryAddress,
   PurchaseItem,
 } from '../../../shared/shop.mts';
+import { deliveryFields } from '../../../shared/delivery-validation.mts';
 import { type AccountUser, authMessage, type SavedAddress } from '../account/access';
 import { formatLineTotal } from '../storefront/money';
 import { OrderTotals } from './order-totals';
 import { ShopApi } from './shop-api';
 
+type DeliveryField = keyof DeliveryAddress;
+
+function deliveryControl(field: DeliveryField) {
+  return new FormControl('', {
+    nonNullable: true,
+    validators: (control) => {
+      const error = deliveryFields[field](String(control.value).normalize().trim());
+      return error ? { delivery: error } : null;
+    },
+  });
+}
+
 @Component({
-  imports: [FormsModule, RouterLink, OrderTotals],
+  imports: [ReactiveFormsModule, RouterLink, OrderTotals],
   templateUrl: './checkout.html',
-  styleUrl: './shop.css',
+  styleUrls: ['./shop.css', './checkout.css'],
 })
 export class Checkout implements OnInit {
   private readonly api = inject(ShopApi);
@@ -32,16 +46,61 @@ export class Checkout implements OnInit {
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-  protected draft: DeliveryAddress = {
-    recipientName: '',
-    phone: '',
-    email: '',
-    province: '',
-    district: '',
-    ward: '',
-    streetAddress: '',
-    note: '',
-  };
+  private readonly formElement = viewChild<ElementRef<HTMLFormElement>>('deliveryFormElement');
+  protected readonly deliveryForm = new FormGroup({
+    recipientName: deliveryControl('recipientName'),
+    phone: deliveryControl('phone'),
+    email: deliveryControl('email'),
+    province: deliveryControl('province'),
+    district: deliveryControl('district'),
+    ward: deliveryControl('ward'),
+    streetAddress: deliveryControl('streetAddress'),
+    note: deliveryControl('note'),
+  });
+  protected readonly fields: readonly {
+    name: DeliveryField;
+    label: string;
+    type?: 'tel' | 'email';
+    autocomplete?: string;
+    placeholder?: string;
+    hint?: string;
+    wide?: boolean;
+    optional?: boolean;
+    multiline?: boolean;
+  }[] = [
+    { name: 'recipientName', label: 'Họ tên người nhận', autocomplete: 'shipping name' },
+    {
+      name: 'phone',
+      label: 'Số điện thoại',
+      type: 'tel',
+      autocomplete: 'shipping tel',
+      hint: 'Ví dụ 0912345678 hoặc +84912345678.',
+    },
+    {
+      name: 'email',
+      label: 'Email',
+      type: 'email',
+      autocomplete: 'shipping email',
+      placeholder: 'ten@example.com',
+      optional: true,
+    },
+    { name: 'province', label: 'Tỉnh/thành', autocomplete: 'shipping address-level1' },
+    { name: 'district', label: 'Quận/huyện', autocomplete: 'shipping address-level2' },
+    { name: 'ward', label: 'Phường/xã', autocomplete: 'shipping address-level3' },
+    {
+      name: 'streetAddress',
+      label: 'Địa chỉ cụ thể',
+      autocomplete: 'shipping street-address',
+      wide: true,
+    },
+    { name: 'note', label: 'Ghi chú', wide: true, optional: true, multiline: true },
+  ];
+
+  constructor() {
+    this.deliveryForm.controls.province.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.quote.set(null));
+  }
 
   async ngOnInit() {
     try {
@@ -51,9 +110,11 @@ export class Checkout implements OnInit {
         this.http.get<AccountUser | null>('/api/auth/me', { transferCache: false }),
       );
       if (user) {
-        this.draft.recipientName = user.fullName;
-        this.draft.phone = user.phone ?? '';
-        this.draft.email = user.email;
+        this.deliveryForm.patchValue({
+          recipientName: user.fullName,
+          phone: user.phone ?? '',
+          email: user.email,
+        });
         this.addresses.set(
           await firstValueFrom(
             this.http.get<SavedAddress[]>('/api/account/addresses', { transferCache: false }),
@@ -107,23 +168,36 @@ export class Checkout implements OnInit {
     const address = this.addresses().find((item) => item.id === id);
     if (!address) return;
     const { recipientName, phone, province, district, ward, streetAddress } = address;
-    this.draft = { ...this.draft, recipientName, phone, province, district, ward, streetAddress };
-    this.quote.set(null);
+    this.deliveryForm.patchValue({ recipientName, phone, province, district, ward, streetAddress });
+  }
+
+  protected fieldError(name: DeliveryField): string | undefined {
+    const control = this.deliveryForm.controls[name];
+    if (control.touched || control.dirty) {
+      return control.getError('delivery');
+    }
+    return undefined;
+  }
+
+  private focusField(name: DeliveryField) {
+    this.formElement()?.nativeElement.querySelector<HTMLElement>(`[name="${name}"]`)?.focus();
   }
 
   protected async refreshQuote() {
-    const province = this.draft.province.trim();
-    if (!province) {
-      this.error.set('Nhập tỉnh/thành để tính phí giao hàng.');
+    const control = this.deliveryForm.controls.province;
+    if (control.invalid) {
+      control.markAsTouched();
+      this.focusField('province');
       return;
     }
+    const province = control.value.trim();
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     this.quote.set(null);
     try {
       const quote = await this.api.quote(province, this.item);
-      if (this.draft.province.trim() === province) {
+      if (control.value.trim() === province) {
         this.quote.set(quote);
         this.items.set(quote.items);
       }
@@ -134,12 +208,13 @@ export class Checkout implements OnInit {
     }
   }
 
-  protected async place(form: NgForm) {
+  protected async place() {
     if (this.busy()) return;
     this.error.set('');
-    if (form.invalid) {
-      this.error.set('Hãy kiểm tra họ tên, số điện thoại và địa chỉ giao hàng.');
-      form.control.markAllAsTouched();
+    if (this.deliveryForm.invalid) {
+      this.deliveryForm.markAllAsTouched();
+      const firstInvalid = this.fields.find(({ name }) => this.deliveryForm.controls[name].invalid);
+      if (firstInvalid) this.focusField(firstInvalid.name);
       return;
     }
     const quote = this.quote();
@@ -151,7 +226,7 @@ export class Checkout implements OnInit {
     try {
       this.key ??= globalThis.crypto.randomUUID();
       const { code } = await this.api.place({
-        ...this.draft,
+        ...this.deliveryForm.getRawValue(),
         item: this.item,
         quoteId: quote.quoteId,
         checkoutKey: this.key,
