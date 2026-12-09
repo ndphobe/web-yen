@@ -6,7 +6,13 @@ import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { Client } from 'pg';
 import { databaseConnectionString } from '../../db/connection.mts';
-import type { CartView, CheckoutQuote, OrderView, PlaceOrder } from '../../shared/shop.mts';
+import type {
+  CartView,
+  CheckoutQuote,
+  OrderView,
+  PaymentReview,
+  PlaceOrder,
+} from '../../shared/shop.mts';
 
 function browser(origin: string) {
   const cookies = new Map<string, string>();
@@ -67,7 +73,14 @@ test(
       created = true;
       const dbUrl = new URL(databaseConnectionString());
       dbUrl.pathname = '/' + databaseName;
-      const env = { ...process.env, DATABASE_URL: dbUrl.href, APP_ORIGIN: '', PORT: '0' };
+      const env = {
+        ...process.env,
+        DATABASE_URL: dbUrl.href,
+        APP_ORIGIN: '',
+        PORT: '0',
+        VIETQR_ACCOUNT_NUMBER: '0000000123',
+        VIETQR_ACCOUNT_NAME: 'TAI KHOAN KIEM THU',
+      };
       await promisify(execFile)(process.execPath, ['db/migrate.mts'], { env, timeout: 8000 });
       db = new Client({ connectionString: dbUrl.href, connectionTimeoutMillis: 5000 });
       await db.connect();
@@ -237,6 +250,81 @@ test(
         payments.rows,
         [125000, 245000, 370000].map((amount_vnd) => ({ status: 'pending', amount_vnd })),
       );
+
+      const guestPath = `/api/shop/orders/${guestOrder.code}`;
+      const accountPath = `/api/shop/orders/${order.code}`;
+      const adminPath = '/api/admin/payments';
+      assert.equal(saved.bankTransfer?.accountNumber, env.VIETQR_ACCOUNT_NUMBER);
+      await visitor.expect(`${guestPath}/vietqr.png`, 404);
+      const qr = await customer.call(`${guestPath}/vietqr.png`);
+      assert.equal(qr.status, 200);
+      assert.equal(qr.headers.get('content-type'), 'image/png');
+      assert.equal(qr.headers.get('cache-control'), 'no-store');
+      assert.equal(
+        Buffer.from(await qr.arrayBuffer())
+          .subarray(1, 4)
+          .toString('ascii'),
+        'PNG',
+      );
+      await visitor.expect(`${guestPath}/payment-report`, 404, 'POST', {});
+      await customer.expect(adminPath, 403);
+      await visitor.expect(adminPath, 401);
+      await customer.expect(`${adminPath}/${guestOrder.code}`, 403, 'PATCH', {
+        decision: 'confirm',
+      });
+
+      const staff = browser(origin);
+      const staffCredentials = { ...credentials, email: 'review-test@example.test' };
+      await staff.expect('/api/auth/register', 201, 'POST', {
+        ...staffCredentials,
+        fullName: 'Quản trị viên kiểm thử',
+      });
+      await db.query("UPDATE users SET role = 'admin' WHERE email = $1", [staffCredentials.email]);
+      await staff.expect(`${adminPath}/${guestOrder.code}`, 409, 'PATCH', { decision: 'confirm' });
+      const reports = await Promise.all([
+        customer.expect<OrderView>(`${guestPath}/payment-report`, 200, 'POST', {}),
+        customer.expect<OrderView>(`${guestPath}/payment-report`, 200, 'POST', {}),
+      ]);
+      for (const reported of reports) {
+        assert.equal(reported.status, 'awaiting_confirmation');
+        assert.equal(reported.bankTransfer, null);
+        assert.equal(reported.history.length, 2);
+      }
+      await customer.expect(`${guestPath}/vietqr.png`, 404);
+      await anotherSession.expect(`${accountPath}/payment-report`, 200, 'POST', {});
+      assert.deepEqual(
+        (await staff.expect<PaymentReview[]>(adminPath, 200)).map(({ code, totalVnd }) => [
+          code,
+          totalVnd,
+        ]),
+        [
+          [guestOrder.code, 125000],
+          [order.code, 370000],
+        ],
+      );
+      const decisions = await Promise.all([
+        staff.call(`${adminPath}/${guestOrder.code}`, 'PATCH', { decision: 'confirm' }),
+        staff.call(`${adminPath}/${guestOrder.code}`, 'PATCH', { decision: 'confirm' }),
+      ]);
+      assert.deepEqual(
+        decisions.map(({ status }) => status),
+        [200, 200],
+      );
+      await staff.expect(`${adminPath}/${guestOrder.code}`, 409, 'PATCH', { decision: 'reject' });
+      await staff.expect(`${adminPath}/${order.code}`, 200, 'PATCH', { decision: 'reject' });
+      assert.deepEqual(await staff.expect(adminPath, 200), []);
+      assert.deepEqual(
+        (await customer.expect<OrderView>(guestPath, 200)).history.map(({ status }) => status),
+        ['awaiting_payment', 'awaiting_confirmation', 'paid'],
+      );
+      assert.equal(
+        (await anotherSession.expect<OrderView>(accountPath, 200)).status,
+        'payment_rejected',
+      );
+      const audit = await db.query(
+        'SELECT action FROM admin_audit_logs WHERE actor_id IS NOT NULL ORDER BY action',
+      );
+      assert.deepEqual(audit.rows, [{ action: 'payment.confirm' }, { action: 'payment.reject' }]);
     } finally {
       try {
         if (server && server.exitCode === null) {

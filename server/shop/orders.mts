@@ -18,6 +18,7 @@ import type {
 } from '../../shared/shop.mts';
 import { AuthError, digest } from '../auth/security.mts';
 import { db } from '../database.mts';
+import { bankTransfer } from './vietqr.mts';
 import {
   type CartOwner,
   databaseInt,
@@ -40,7 +41,7 @@ export function ownerOf(shopper: Shopper): CartOwner | undefined {
   return undefined;
 }
 
-function ownedOrders(shopper: Shopper) {
+export function ownedOrders(shopper: Shopper) {
   return (
     or(
       shopper.userId ? eq(orders.userId, shopper.userId) : undefined,
@@ -265,6 +266,7 @@ export async function readOrder(shopper: Shopper, code: string): Promise<OrderVi
       ]);
       return {
         ...summary(order),
+        bankTransfer: order.status === 'awaiting_payment' ? bankTransfer() : null,
         recipient: {
           recipientName: order.recipientName,
           phone: order.phone,

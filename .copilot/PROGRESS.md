@@ -120,8 +120,14 @@
 - Đã kiểm tra lint, kiểu dữ liệu, build, kiểm thử tích hợp shop với PostgreSQL và thao tác trên Chrome ở 390 và 1440 px. Đổi khu vực đặt lại lựa chọn phụ thuộc, hủy giữ giá trị đã áp dụng và phép tính phí dùng tỉnh/thành đã chọn.
 - Hộp chọn có nút đóng ở tiêu đề. Trên điện thoại, hộp nằm sát đáy màn hình, phần nội dung cuộn riêng và nút áp dụng luôn hiện. Kiểm tra thêm ở 320 px, gồm nút đóng và phím Escape.
 
+## Giai đoạn 6 · VietQR và đối soát thủ công
+
+- Trang chi tiết đơn tạo VietQR của MB Bank trên máy chủ theo mã đơn và tổng tiền. Tài khoản nhận lấy từ `.env`. Trang khách và ảnh QR dùng cùng kiểm tra quyền sở hữu đơn.
+- Khách báo đã chuyển khoản, đơn chuyển sang **Chờ xác nhận**. Admin đối soát giao dịch và chọn **Xác nhận** hoặc **Từ chối** tại `/admin`. Cập nhật thanh toán, trạng thái đơn và lịch sử trong cùng giao dịch PostgreSQL. Quyết định của admin có audit log.
+- Đã kiểm tra lint, type-check, build, shop và auth. Kiểm thử trên Chrome với tài khoản ngân hàng mẫu, giải mã PNG để kiểm tra BIN, tài khoản, số tiền, mã đơn và CRC. Chưa thực hiện giao dịch ngân hàng thật.
+
 ### Việc tiếp theo
 
 - Bản sửa local `fix: load database environment in Angular dev server` nạp `.env` khi Express khởi động bằng Angular CLI. Kiểm tra trên phiên `ng s -o` ở cổng 4200 trả HTTP 200, API có 10 sản phẩm và trang đầu có 8 thẻ. Tệp thay đổi là `src/server.ts`, `README.md` và tệp này. Lấy SHA bản sửa bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
-- Sau khi người dùng xác nhận, triển khai VietQR và đối soát thủ công. Trạng thái đơn sau khi tạo là chờ thanh toán. Việc quản lý hủy đơn và hoàn tồn sẽ đi cùng luồng trạng thái tương ứng. Mã giảm giá thuộc giai đoạn 7.
+- Mã giảm giá thuộc giai đoạn 7. Việc quản lý hủy đơn và hoàn tồn sẽ đi cùng luồng trạng thái tương ứng.
 - Khi tiếp tục ở session mới, chạy `git pull origin main` và `git status`, sau đó đọc `README.md`, `package.json` và tệp này.

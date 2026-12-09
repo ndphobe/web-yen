@@ -74,7 +74,20 @@ export interface OrderSummary {
   createdAt: string;
 }
 
+export interface BankTransfer {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+}
+
+export type PaymentDecision = 'confirm' | 'reject';
+
+export interface PaymentReview extends OrderSummary {
+  reportedAt: string;
+}
+
 export interface OrderView extends OrderSummary, OrderTotals {
+  bankTransfer: BankTransfer | null;
   recipient: Omit<DeliveryAddress, 'email' | 'note'> & {
     email: string | null;
     note: string | null;

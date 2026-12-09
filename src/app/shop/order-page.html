@@ -24,7 +24,73 @@
     <a routerLink="/don-hang" class="store-link no-print">Về danh sách đơn hàng</a>
   }
   @if (view.status === 'ready') {
-    @let order = view.order;
+    @let order = updatedOrder() ?? view.order;
+    @if (!invoice()) {
+      @if (
+        order.status === 'awaiting_payment' ||
+        order.status === 'awaiting_confirmation' ||
+        order.status === 'payment_rejected'
+      ) {
+        <section class="shop-panel payment-panel" aria-labelledby="payment-title">
+          <h2 id="payment-title">Thanh toán chuyển khoản</h2>
+          @if (order.bankTransfer; as bank) {
+            <p>Quét VietQR hoặc nhập thông tin bên dưới trong ứng dụng ngân hàng.</p>
+            <div class="payment-layout">
+              <img
+                [src]="'/api/shop/orders/' + order.code + '/vietqr.png'"
+                alt="Mã VietQR chuyển khoản cho đơn hàng"
+                width="320"
+                height="320"
+              />
+              <dl>
+                <div>
+                  <dt>Ngân hàng</dt>
+                  <dd>{{ bank.bankName }}</dd>
+                </div>
+                <div>
+                  <dt>Chủ tài khoản</dt>
+                  <dd>{{ bank.accountName }}</dd>
+                </div>
+                <div>
+                  <dt>Số tài khoản</dt>
+                  <dd>{{ bank.accountNumber }}</dd>
+                </div>
+                <div>
+                  <dt>Số tiền</dt>
+                  <dd>{{ price(order.totalVnd) }}</dd>
+                </div>
+                <div>
+                  <dt>Nội dung chuyển khoản</dt>
+                  <dd>{{ order.code }}</dd>
+                </div>
+              </dl>
+            </div>
+            <button
+              class="store-button"
+              type="button"
+              [disabled]="paymentBusy()"
+              (click)="reportPayment(order.code)"
+            >
+              {{ paymentBusy() ? 'Đang gửi…' : 'Tôi đã chuyển khoản' }}
+            </button>
+            @if (paymentError()) {
+              <p role="alert" class="shop-error">{{ paymentError() }}</p>
+            }
+          } @else if (order.status === 'awaiting_confirmation') {
+            <p role="status">
+              Đã ghi nhận thông báo chuyển khoản. Cửa hàng đang đối soát giao dịch.
+            </p>
+          } @else if (order.status === 'payment_rejected') {
+            <p>
+              Cửa hàng không xác nhận được thanh toán. Nếu đã chuyển khoản, hãy liên hệ cửa hàng và
+              cung cấp mã đơn.
+            </p>
+          } @else {
+            <p>Chuyển khoản hiện chưa khả dụng. Hãy liên hệ cửa hàng để được hỗ trợ.</p>
+          }
+        </section>
+      }
+    }
     <article class="shop-panel receipt">
       <header class="receipt-header">
         <div>

@@ -74,13 +74,21 @@ Khi PostgreSQL và Mailpit sẵn sàng, chạy `npm run build` rồi `npm run te
 
 - Từ trang chi tiết, chọn **Thêm vào giỏ hàng** để gom sản phẩm hoặc **Mua ngay** để đặt riêng sản phẩm đang xem. Khách dùng giỏ theo phiên trình duyệt. Khi đăng nhập, sản phẩm trong giỏ phiên được gộp vào giỏ tài khoản và kiểm tra tồn kho lại trước khi đặt.
 - Điền tỉnh/thành rồi bấm **Tính phí và tổng tiền**. Bản demo áp mức nội thành cho địa chỉ nhập tỉnh/thành TP.HCM và áp mức toàn quốc cho các tỉnh/thành còn lại. Phí hiện hành được đọc từ PostgreSQL.
-- Khi bấm **Đặt hàng**, máy chủ kiểm tra lại giá, phí và tồn kho. Nếu số tiền thay đổi, cập nhật tổng tiền trước khi xác nhận lại. Tạo đơn thành công giữ hàng bằng cách trừ tồn kho và đặt trạng thái **Chờ thanh toán**. Cổng thanh toán VietQR và mã giảm giá thuộc các checkpoint tiếp theo.
+- Khi bấm **Đặt hàng**, máy chủ kiểm tra lại giá, phí và tồn kho. Nếu số tiền thay đổi, cập nhật tổng tiền trước khi xác nhận lại. Tạo đơn thành công giữ hàng bằng cách trừ tồn kho và đặt trạng thái **Chờ thanh toán**.
 - Mở `/don-hang` hoặc mục **Lịch sử đơn hàng** trong tài khoản để theo dõi. Đơn của khách xuất hiện trên cùng trình duyệt trong thời hạn cookie phiên 30 ngày. Đơn tạo khi đã đăng nhập có thể xem lại từ thiết bị khác sau khi đăng nhập.
 - Trong chi tiết đơn, chọn **Xem hóa đơn** rồi **In hóa đơn**. Hộp thoại in của trình duyệt cũng hỗ trợ lưu PDF nếu máy có tùy chọn đó.
 - Chạy `npm run build` rồi `npm run test:shop` để kiểm tra luồng mua hàng. Bài test dùng một database tạm qua cùng kết nối PostgreSQL, nên tài khoản dùng cho test cần quyền tạo database.
 
 Danh mục địa chỉ giao hàng dùng dữ liệu đóng gói từ [Vietnam Provinces Open API](https://provinces.open-api.vn/).
 Bản v2 dùng tỉnh/thành và phường/xã hiện hành. Bản v1 dùng tên địa chỉ cũ và có thêm quận/huyện.
+
+### Thanh toán VietQR qua MB Bank
+
+- Điền `VIETQR_ACCOUNT_NUMBER` và `VIETQR_ACCOUNT_NAME` trong `.env` rồi khởi động lại máy chủ. Nếu chưa có cấu hình, cửa hàng vẫn tạo đơn và trang chi tiết báo chuyển khoản chưa khả dụng.
+- Trang chi tiết hiển thị VietQR tạo ngay trên máy chủ từ tổng tiền và mã đơn, kèm thông tin nhập tay trên điện thoại. Khách bấm **Tôi đã chuyển khoản** để đưa đơn sang **Chờ xác nhận**.
+- Đăng nhập quản trị và mở `/admin`. Đối chiếu mã đơn và số tiền với giao dịch thực tế trong MB Bank trước khi bấm **Xác nhận** hoặc **Từ chối**. Hai thao tác cập nhật lịch sử đơn và audit log. Nếu bị từ chối, khách liên hệ cửa hàng với mã đơn.
+- Xác nhận thanh toán dùng luồng chuyển trạng thái chung phía máy chủ. Khi nối nhà cung cấp tự động, xác minh chữ ký webhook và đối chiếu số tiền, mã đơn, mã giao dịch trước khi cập nhật đơn.
+- Kiểm thử chạy với tài khoản mẫu trên cơ sở dữ liệu tạm. Có thể chạy lại với `npm run build` và `npm run test:shop`.
 
 ## Kiến trúc và giả định
 

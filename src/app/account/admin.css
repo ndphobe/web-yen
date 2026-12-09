@@ -1,0 +1,65 @@
+.review-queue {
+  margin-top: 1.5rem;
+  padding: clamp(0.9rem, 3vw, 1.6rem);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+  background: var(--ivory);
+}
+
+.review-heading,
+.review-item,
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.review-heading,
+.review-item {
+  justify-content: space-between;
+}
+
+.review-heading h2 {
+  margin: 0;
+  font: 400 1.65rem / 1.2 var(--font-display);
+}
+
+.review-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-item {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.review-item p {
+  margin: 0.25rem 0;
+}
+
+.review-actions {
+  gap: 0.5rem;
+}
+
+.review-actions .store-button,
+.review-heading .store-button {
+  width: auto;
+  margin: 0;
+}
+
+.store-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.secondary-action {
+  background: var(--white);
+  color: var(--bronze);
+}
+
+.review-error {
+  color: var(--error);
+}

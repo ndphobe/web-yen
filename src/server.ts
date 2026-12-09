@@ -19,7 +19,7 @@ import { getSessionUser } from '../server/auth/store.mts';
 import { catalog } from '../server/catalog/data.mts';
 import { catalogRouter } from '../server/catalog/router.mts';
 import type { StorefrontContext } from '../shared/catalog.mts';
-import { shopRouter } from '../server/shop/router.mts';
+import { paymentAdminRouter, shopRouter } from '../server/shop/router.mts';
 
 // The Angular CLI can start the Express handler directly, outside the npm start script.
 if (existsSync('.env')) loadEnvFile();
@@ -32,7 +32,7 @@ const angularApp = new AngularNodeAppEngine();
 const privateRoutes = startPrivateRoutes();
 app.use('/api/auth', privateRoutes, authRouter);
 app.use('/api/account', privateRoutes, accountRouter);
-app.use('/api/admin', privateRoutes, adminRouter);
+app.use('/api/admin', privateRoutes, adminRouter, paymentAdminRouter);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/shop', privateRoutes, shopRouter);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Không tìm thấy yêu cầu.' }));

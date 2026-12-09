@@ -6,6 +6,9 @@ import type {
   CheckoutQuote,
   OrderSummary,
   OrderView,
+  OrderState,
+  PaymentDecision,
+  PaymentReview,
   PlaceOrder,
   PurchaseItem,
 } from '../../../shared/shop.mts';
@@ -59,6 +62,26 @@ export class ShopApi {
     return firstValueFrom(
       this.http.get<OrderView>(`/api/shop/orders/${encodeURIComponent(code)}`, {
         transferCache: false,
+      }),
+    );
+  }
+
+  reportPayment(code: string) {
+    return firstValueFrom(
+      this.http.post<OrderView>(`/api/shop/orders/${encodeURIComponent(code)}/payment-report`, {}),
+    );
+  }
+
+  paymentQueue() {
+    return firstValueFrom(
+      this.http.get<PaymentReview[]>('/api/admin/payments', { transferCache: false }),
+    );
+  }
+
+  reviewPayment(code: string, decision: PaymentDecision) {
+    return firstValueFrom(
+      this.http.patch<{ status: OrderState }>(`/api/admin/payments/${encodeURIComponent(code)}`, {
+        decision,
       }),
     );
   }

@@ -6,12 +6,15 @@ import { getSessionUser } from '../auth/store.mts';
 import { changeCart, databaseInt, viewCart } from './cart.mts';
 import { ensureGuest, guestDigest } from './guest.mts';
 import { listOrders, ownerOf, placeOrder, quoteOrder, readOrder, type Shopper } from './orders.mts';
+import { paymentQueue, recordPayment } from './payments.mts';
+import { vietQrPng } from './vietqr.mts';
 
 const slugInput = z
   .string()
   .max(150)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const quantityInput = z.number().int().min(1).max(databaseInt);
+const orderCodeInput = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
 const itemInput = z.strictObject({ slug: slugInput, quantity: quantityInput });
 function deliveryInput(field: keyof typeof deliveryFields) {
   return z
@@ -87,9 +90,29 @@ shopRouter.get('/orders', async (req, res) =>
   res.json(await listOrders(await currentShopper(req))),
 );
 shopRouter.get('/orders/:code', async (req, res) => {
-  const code = z
-    .string()
-    .regex(/^[A-Za-z0-9-]{1,64}$/)
-    .parse(req.params.code);
+  const code = orderCodeInput.parse(req.params.code);
   return res.json(await readOrder(await currentShopper(req), code));
+});
+shopRouter.get('/orders/:code/vietqr.png', async (req, res) => {
+  const code = orderCodeInput.parse(req.params.code);
+  const order = await readOrder(await currentShopper(req), code);
+  if (!order.bankTransfer) throw new AuthError(404, 'Mã VietQR không khả dụng cho đơn này.');
+  return res
+    .type('png')
+    .send(await vietQrPng(order.bankTransfer.accountNumber, order.totalVnd, order.code));
+});
+shopRouter.post('/orders/:code/payment-report', async (req, res) => {
+  z.strictObject({}).parse(req.body);
+  const code = orderCodeInput.parse(req.params.code);
+  const shopper = await currentShopper(req);
+  await recordPayment(code, { kind: 'report', shopper });
+  return res.json(await readOrder(shopper, code));
+});
+
+export const paymentAdminRouter = Router();
+paymentAdminRouter.get('/payments', async (_req, res) => res.json(await paymentQueue()));
+paymentAdminRouter.patch('/payments/:code', async (req, res) => {
+  const code = orderCodeInput.parse(req.params.code);
+  const { decision } = z.strictObject({ decision: z.enum(['confirm', 'reject']) }).parse(req.body);
+  return res.json(await recordPayment(code, { kind: decision, adminId: res.locals['user'].id }));
 });
