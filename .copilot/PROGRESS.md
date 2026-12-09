@@ -118,6 +118,7 @@
 
 - Ba ô tỉnh/thành, quận/huyện và phường/xã mở cùng một hộp chọn. Danh mục mặc định dùng địa chỉ hiện hành. Chọn danh mục địa chỉ cũ để chọn thêm quận/huyện. Hai danh mục JSON được phục vụ cùng website.
 - Đã kiểm tra lint, kiểu dữ liệu, build, kiểm thử tích hợp shop với PostgreSQL và thao tác trên Chrome ở 390 và 1440 px. Đổi khu vực đặt lại lựa chọn phụ thuộc, hủy giữ giá trị đã áp dụng và phép tính phí dùng tỉnh/thành đã chọn.
+- Hộp chọn có nút đóng ở tiêu đề. Trên điện thoại, hộp nằm sát đáy màn hình, phần nội dung cuộn riêng và nút áp dụng luôn hiện. Kiểm tra thêm ở 320 px, gồm nút đóng và phím Escape.
 
 ### Việc tiếp theo
 
