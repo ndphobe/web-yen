@@ -140,8 +140,14 @@
 - Quản lý khách hàng gồm tìm theo tên hoặc email, vô hiệu hóa và bật lại. Vô hiệu hóa thu hồi phiên đang mở. API và các trang quản trị dùng kiểm tra quyền admin hiện có.
 - Đã chạy lint, type-check, build, kiểm thử shop, auth và Chrome ở 390/1440 px. Kiểm tra quyền truy cập, tạo sản phẩm kèm ảnh, tồn kho, hủy trùng, hoàn tồn, chuyển trạng thái giao hàng và thu hồi phiên.
 
+## Giai đoạn 9 · SEO, bảo mật và trải nghiệm
+
+- Có sitemap cập nhật theo danh mục, robots.txt, canonical và Open Graph cho trang công khai. Trang không tồn tại trả 404. Trang tài khoản, giỏ, thanh toán và đơn hàng dùng noindex và no-store.
+- Bổ sung các header bảo mật ở máy chủ và HSTS cho cấu hình HTTPS. Thêm liên kết bỏ qua điều hướng, thông báo khi áp dụng mã và định dạng địa chỉ trên hóa đơn. Giữ hộp thoại thêm giỏ theo yêu cầu trước đó.
+- Đã kiểm tra sitemap khi ẩn sản phẩm, canonical khi đổi trang, noindex, header bảo mật, thao tác bàn phím và checkout ở 320 px. Build, lint, type-check, catalog, shop và auth đạt. Kiểm tra dependency production bằng `npm audit --omit=dev`.
+
 ### Việc tiếp theo
 
 - Bản sửa local `fix: load database environment in Angular dev server` nạp `.env` khi Express khởi động bằng Angular CLI. Kiểm tra trên phiên `ng s -o` ở cổng 4200 trả HTTP 200, API có 10 sản phẩm và trang đầu có 8 thẻ. Tệp thay đổi là `src/server.ts`, `README.md` và tệp này. Lấy SHA bản sửa bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
-- Tiếp tục giai đoạn 9 về SEO, giao diện và rà soát bảo mật.
+- Tiếp tục giai đoạn 10, kiểm thử toàn bộ luồng và chuẩn bị tài liệu bàn giao.
 - Khi tiếp tục ở session mới, chạy `git pull origin main` và `git status`, sau đó đọc `README.md`, `package.json` và tệp này.

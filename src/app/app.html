@@ -1,4 +1,5 @@
-﻿<header class="masthead">
+﻿<a class="skip-link" href="#noi-dung">Chuyển đến nội dung chính</a>
+<header class="masthead">
   <div class="masthead-inner store-container">
     <a class="wordmark" routerLink="/">YẾN SÀO THU THỦY</a>
     <nav aria-label="Điều hướng chính">
@@ -22,7 +23,9 @@
 @if (ready() && router.currentNavigation()) {
   <p class="route-loading" role="status">Đang tải trang…</p>
 }
-<router-outlet />
+<div id="noi-dung" tabindex="-1">
+  <router-outlet />
+</div>
 
 <footer id="lien-he" class="site-footer">
   <div class="store-container footer-inner">

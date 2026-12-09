@@ -119,7 +119,10 @@
         }
         <p>
           {{ order.recipient.streetAddress }}, {{ order.recipient.ward }},
-          {{ order.recipient.district }}, {{ order.recipient.province }}
+          @if (order.recipient.district !== 'Không áp dụng') {
+            {{ order.recipient.district }},
+          }
+          {{ order.recipient.province }}
         </p>
         <p>{{ order.shippingMethodName }}</p>
         @if (order.recipient.note) {

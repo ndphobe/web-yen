@@ -33,9 +33,28 @@ class CatalogClient {
     return this.load<HomeCatalog>('home', () => this.context?.catalog.home());
   }
 
-  list(query: Record<string, string | string[]>) {
+  async list(query: Record<string, string | string[]>) {
     const params = new HttpParams({ fromObject: query });
-    return this.load<CatalogPage>('products', () => this.context?.catalog.list(query), params);
+    const result = await this.load<CatalogPage>(
+      'products',
+      () => this.context?.catalog.list(query),
+      params,
+    );
+    if (this.response && result.status === 'ok') {
+      const { q, min, max, sort } = result.value.query;
+      if (
+        q ||
+        min !== undefined ||
+        max !== undefined ||
+        sort !== 'featured' ||
+        !result.value.total
+      ) {
+        const headers = new Headers(this.response.headers);
+        headers.set('X-Robots-Tag', 'noindex, follow');
+        this.response.headers = headers;
+      }
+    }
+    return result;
   }
 
   detail(slug: string) {

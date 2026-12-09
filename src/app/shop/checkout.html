@@ -157,4 +157,7 @@
     </form>
     <app-address-picker #addressPicker (selected)="applyAddress($event)" />
   }
+  <p class="discount-notice" role="status" [class.notice-visible]="discountNotice()">
+    {{ discountNotice() }}
+  </p>
 </main>

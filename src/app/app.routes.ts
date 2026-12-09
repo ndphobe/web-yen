@@ -113,5 +113,9 @@ export const routes: Routes = [
     loadComponent: orderPage,
   },
   { path: 'don-hang/:code', title: 'Chi tiết đơn hàng | Thu Thủy', loadComponent: orderPage },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    title: 'Không tìm thấy trang | Thu Thủy',
+    loadComponent: () => import('./not-found').then((module) => module.NotFound),
+  },
 ];

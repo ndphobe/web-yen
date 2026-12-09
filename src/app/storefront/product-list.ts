@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { CatalogPage, CatalogQuery, CatalogResult } from '../../../shared/catalog.mts';
 import { ProductCard } from './product-card';
+import { PageSeo } from './page-seo';
 
 function queryParams(
   query: CatalogQuery,
@@ -24,6 +25,7 @@ function queryParams(
   styleUrl: './product-list.css',
 })
 export class ProductList {
+  private readonly seo = inject(PageSeo);
   private readonly router = inject(Router);
   private readonly data = toSignal(inject(ActivatedRoute).data, { requireSync: true });
   protected readonly result = computed(
@@ -43,6 +45,32 @@ export class ProductList {
     { value: 'price-desc', label: 'Giá giảm dần' },
     { value: 'newest', label: 'Mới nhất' },
   ];
+
+  constructor() {
+    effect((cleanup) => {
+      const result = this.result();
+      if (result.status !== 'ok') return;
+      const { query, categories } = result.value;
+      const category = categories.find(({ slug }) => slug === query.category);
+      const params = new URLSearchParams();
+      if (category) params.set('category', category.slug);
+      if (query.page > 1) params.set('page', String(query.page));
+      const title = category
+        ? `${category.name} | Yến sào Thu Thủy`
+        : 'Sản phẩm | Yến sào Thu Thủy';
+      cleanup(
+        this.seo.apply({
+          title,
+          description:
+            category?.description ??
+            'Xem danh mục yến sào Thu Thủy. Lọc theo loại và khoảng giá, xem quy cách và tình trạng còn hàng.',
+          path: params.size ? `/san-pham?${params}` : '/san-pham',
+          image: category?.image.url,
+          imageAlt: category?.image.alt,
+        }),
+      );
+    });
+  }
 
   protected submit(event: Event) {
     event.preventDefault();

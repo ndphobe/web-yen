@@ -614,6 +614,9 @@ test(
       );
       const productPath = adminRoot + '/products/' + product.id;
       const categoryPath = adminRoot + '/categories/' + category.id;
+      assert.ok(
+        (await (await visitor.call('/sitemap.xml')).text()).includes('/san-pham/yen-admin</loc>'),
+      );
       await staff.expect(categoryPath, 409, 'DELETE');
       await staff.expect(productPath, 200, 'PUT', { ...productInput, priceVnd: 96000 });
       const listed = (
@@ -684,6 +687,9 @@ test(
         );
       }
       assert.equal((await staff.call(productPath, 'DELETE')).status, 204);
+      assert.ok(
+        !(await (await visitor.call('/sitemap.xml')).text()).includes('/san-pham/yen-admin</loc>'),
+      );
       await cancellableBuyer.expect('/api/shop/quote', 409, 'POST', {
         province: address.province,
         item: adminItem,

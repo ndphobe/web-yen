@@ -18,6 +18,7 @@ import {
 } from '../server/auth/router.mts';
 import { getSessionUser } from '../server/auth/store.mts';
 import { catalog } from '../server/catalog/data.mts';
+import { discovery, publicOrigin } from '../server/catalog/discovery.mts';
 import { catalogRouter } from '../server/catalog/router.mts';
 import type { StorefrontContext } from '../shared/catalog.mts';
 import { discountAdminRouter, paymentAdminRouter, shopRouter } from '../server/shop/router.mts';
@@ -30,6 +31,22 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.set({
+    'Content-Security-Policy':
+      "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  });
+  if (process.env['APP_ORIGIN']?.startsWith('https://')) {
+    res.set('Strict-Transport-Security', 'max-age=31536000');
+  }
+  next();
+});
+app.use(discovery);
 
 const privateRoutes = startPrivateRoutes();
 app.use('/api/auth', privateRoutes, authRouter);
@@ -48,15 +65,21 @@ app.use('/api/webhooks/sepay', sepayRouter);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Không tìm thấy yêu cầu.' }));
 app.use('/api', authErrorHandler);
 
-app.get(/^\/(?:gio-hang|thanh-toan|don-hang)(?:\/.*)?$/, (_req, res, next) => {
-  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
-  next();
-});
+app.get(
+  /^\/(?:gio-hang|thanh-toan|don-hang|tai-khoan|admin|dang-nhap|dang-ky|quen-mat-khau|dat-lai-mat-khau)(?:\/.*)?$/i,
+  (_req, res, next) => {
+    res.set({
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex',
+      'Referrer-Policy': 'no-referrer',
+    });
+    next();
+  },
+);
 
-app.get(/^\/(?:tai-khoan|admin)(?:\/|$)/, async (req, res, next) => {
-  res.set('Cache-Control', 'no-store');
-  if (req.path.replace(/\/$/, '') === '/admin/dang-nhap') return next();
-  const admin = /^\/admin(?:\/|$)/.test(req.path);
+app.get(/^\/(?:tai-khoan|admin)(?:\/|$)/i, async (req, res, next) => {
+  if (req.path.replace(/\/$/, '').toLowerCase() === '/admin/dang-nhap') return next();
+  const admin = /^\/admin(?:\/|$)/i.test(req.path);
   try {
     const user = await getSessionUser(req);
     if (!user || (admin && user.role !== 'admin')) {
@@ -73,17 +96,22 @@ app.get(/^\/(?:tai-khoan|admin)(?:\/|$)/, async (req, res, next) => {
  */
 app.use(
   express.static(browserDistFolder, {
-    maxAge: '1y',
+    maxAge: '1h',
     index: false,
     redirect: false,
+    setHeaders(res, file) {
+      if (/-[A-Z0-9]{8}\.(?:js|css)$/.test(file)) {
+        res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    },
   }),
 );
 
 /**
  * Handle all other requests by rendering the Angular application.
  */
-const storefrontContext: StorefrontContext = { catalog, origin: process.env['APP_ORIGIN'] };
 app.use((req, res, next) => {
+  const storefrontContext: StorefrontContext = { catalog, origin: publicOrigin(req) };
   angularApp
     .handle(req, storefrontContext)
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))

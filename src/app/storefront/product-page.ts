@@ -7,17 +7,16 @@ import {
   inject,
   linkedSignal,
   PLATFORM_ID,
-  REQUEST,
-  REQUEST_CONTEXT,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Meta, Title } from '@angular/platform-browser';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { CatalogResult, ProductDetail, StorefrontContext } from '../../../shared/catalog.mts';
+import type { CatalogResult, ProductDetail } from '../../../shared/catalog.mts';
 import { authMessage } from '../account/access';
 import { ShopApi } from '../shop/shop-api';
 import { formatVnd } from './money';
+import { PageSeo } from './page-seo';
 
 const schema = 'https://schema.org';
 
@@ -31,12 +30,8 @@ export class ProductPage {
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly title = inject(Title);
-  private readonly meta = inject(Meta);
+  private readonly seo = inject(PageSeo);
   private readonly shop = inject(ShopApi);
-  private readonly request = inject(REQUEST, { optional: true });
-  private readonly context = inject(REQUEST_CONTEXT, {
-    optional: true,
-  }) as StorefrontContext | null;
   protected readonly result = computed(
     () => this.data()['storefront'] as CatalogResult<ProductDetail>,
   );
@@ -73,33 +68,21 @@ export class ProductPage {
 
       const title = `${product.name} | Yến sào Thu Thủy`;
       this.title.setTitle(title);
-      const source = [
-        this.context?.origin,
-        this.request?.url,
-        this.browser ? this.document.baseURI : undefined,
-      ].find(
-        (candidate) => candidate && /^https?:\/\//i.test(candidate) && URL.canParse(candidate),
-      );
-      if (!source) return;
-      const origin = new URL(source).origin;
-      const url = new URL(`/san-pham/${encodeURIComponent(product.slug)}`, origin).href;
-      const image = new URL(product.image.url, origin).href;
-      const tags = [
-        this.meta.updateTag({ name: 'description', content: product.description }),
-        this.meta.updateTag({ property: 'og:type', content: 'product' }),
-        this.meta.updateTag({ property: 'og:title', content: title }),
-        this.meta.updateTag({ property: 'og:description', content: product.description }),
-        this.meta.updateTag({ property: 'og:url', content: url }),
-        this.meta.updateTag({ property: 'og:image', content: image }),
-        this.meta.updateTag({ property: 'og:image:alt', content: product.image.alt }),
-      ];
-      const canonical =
-        this.document.querySelector<HTMLLinkElement>('link[data-store-product]') ??
-        this.document.createElement('link');
-      canonical.rel = 'canonical';
-      canonical.setAttribute('data-store-product', '');
-      canonical.setAttribute('href', url);
-      if (!canonical.parentNode) this.document.head.appendChild(canonical);
+      const path = `/san-pham/${encodeURIComponent(product.slug)}`;
+      const dispose = this.seo.apply({
+        title,
+        description: product.description,
+        path,
+        type: 'product',
+        image: product.image.url,
+        imageAlt: product.image.alt,
+      });
+      const origin = this.seo.origin;
+      if (!origin) {
+        cleanup(dispose);
+        return;
+      }
+      const url = new URL(path, origin).href;
 
       const structured =
         this.document.getElementById('store-product-schema') ??
@@ -125,10 +108,7 @@ export class ProductPage {
       if (!structured.parentNode) this.document.head.appendChild(structured);
       if (this.browser)
         cleanup(() => {
-          tags.forEach((tag) => {
-            if (tag) this.meta.removeTagElement(tag);
-          });
-          canonical.remove();
+          dispose();
           structured.remove();
         });
     });

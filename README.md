@@ -110,6 +110,13 @@ Bản v2 dùng tỉnh/thành và phường/xã hiện hành. Bản v1 dùng tên
 - `/admin/don-hang` hỗ trợ lọc theo mã và trạng thái, xem chi tiết, chuyển đơn đã thanh toán qua các bước chuẩn bị, giao, hoàn tất. Quản trị viên có thể hủy đơn chưa báo chuyển khoản hoặc đơn bị từ chối thanh toán để trả hàng vào tồn kho. Kiểm tra giao dịch thực tế trước khi hủy. Các đơn đã trả tiền cần xử lý hoàn tiền riêng.
 - `/admin/khach-hang` hỗ trợ tìm khách, vô hiệu hóa và bật lại tài khoản. Vô hiệu hóa thu hồi các phiên đăng nhập của khách. Tài khoản admin được quản lý bằng quy trình riêng.
 
+### SEO và bảo mật khi triển khai
+
+- Đặt `APP_ORIGIN` thành địa chỉ HTTPS công khai của website. Trang chủ, danh mục và chi tiết sản phẩm dùng địa chỉ đó cho canonical và Open Graph. Website phục vụ `/robots.txt` và `/sitemap.xml` từ cùng máy chủ.
+- Sitemap gồm trang chủ, danh mục chính và sản phẩm đang hiển thị. Trang riêng tư dùng `X-Robots-Tag: noindex` và `Cache-Control: no-store`. Đăng nhập và phân quyền tiếp tục kiểm soát truy cập. Trang danh mục có từ khóa tìm kiếm, lọc giá hoặc đổi sắp xếp cũng dùng `noindex`.
+- Máy chủ đặt các header chặn nhúng trong khung, ngăn suy đoán kiểu nội dung và bật HSTS khi cấu hình HTTPS. CSP giới hạn khung, đối tượng nhúng, URL cơ sở và đích gửi form. Đặt bí mật trong biến môi trường của máy chủ.
+- Khi có tên miền công khai, nộp sitemap trong Google Search Console. [Hướng dẫn sitemap của Google](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+
 ## Kiến trúc và giả định
 
 - Giữ Angular 21, TypeScript, CSS theo component, Angular SSR và Express hiện có. Express sẽ phục vụ API cùng origin để storefront và khu vực admin chia sẻ cơ chế phiên làm việc.

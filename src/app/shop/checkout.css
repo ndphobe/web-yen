@@ -19,6 +19,30 @@
   flex: none;
 }
 
+.discount-notice {
+  position: fixed;
+  inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--success);
+  background: var(--white);
+  box-shadow: 0 0.5rem 1.5rem #2d211725;
+  pointer-events: none;
+}
+
+.discount-notice:not(.notice-visible) {
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+}
+
 .delivery-field [aria-invalid='true'] {
   border-color: var(--error);
 }

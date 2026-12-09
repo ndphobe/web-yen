@@ -2,6 +2,20 @@
   display: block;
 }
 
+.skip-link {
+  position: fixed;
+  inset: 0.75rem auto auto 0.75rem;
+  z-index: 3;
+  padding: 0.65rem 1rem;
+  background: var(--ivory);
+  color: var(--bronze);
+  transform: translateY(calc(-100% - 1.5rem));
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
 .masthead {
   border-bottom: 1px solid var(--line);
   background: var(--white);
@@ -84,6 +98,7 @@
 }
 
 @media print {
+  .skip-link,
   .masthead,
   .site-footer,
   .mobile-zalo,

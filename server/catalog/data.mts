@@ -59,6 +59,16 @@ function bareVietnamese(text: string): string {
 const vietnameseLetters = 'àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ';
 const searchableName = sql<string>`translate(lower(${products.name}), ${vietnameseLetters}, ${bareVietnamese(vietnameseLetters)})`;
 const available = and(eq(products.active, true), eq(categories.active, true));
+
+export async function publicProductSlugs() {
+  const rows = await db()
+    .select({ slug: products.slug })
+    .from(products)
+    .innerJoin(categories, eq(products.categoryId, categories.id))
+    .where(available)
+    .orderBy(asc(products.slug));
+  return rows.map(({ slug }) => slug);
+}
 const sortBy = {
   featured: [desc(products.featured), desc(products.createdAt), asc(products.slug)],
   'price-asc': [asc(products.priceVnd), asc(products.slug)],

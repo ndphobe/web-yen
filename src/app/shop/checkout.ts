@@ -1,5 +1,13 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,7 +20,7 @@ import type {
 } from '../../../shared/shop.mts';
 import { deliveryFields } from '../../../shared/delivery-validation.mts';
 import { type AccountUser, authMessage, type SavedAddress } from '../account/access';
-import { formatLineTotal } from '../storefront/money';
+import { formatLineTotal, formatVnd } from '../storefront/money';
 import { AddressPicker, type AddressSelection } from './address-picker';
 import { OrderTotals } from './order-totals';
 import { ShopApi } from './shop-api';
@@ -39,12 +47,15 @@ export class Checkout implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private item?: PurchaseItem;
   private key?: string;
   protected readonly items = signal<CartLine[]>([]);
   protected readonly quote = signal<CheckoutQuote | null>(null);
   protected readonly discount = new FormControl('', { nonNullable: true });
   protected readonly quoteError = signal('');
+  protected readonly discountNotice = signal('');
+  private noticeTimer?: ReturnType<typeof setTimeout>;
   protected readonly addresses = signal<SavedAddress[]>([]);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
@@ -100,13 +111,16 @@ export class Checkout implements OnInit {
   ];
 
   constructor() {
+    this.destroyRef.onDestroy(() => clearTimeout(this.noticeTimer));
     this.deliveryForm.controls.province.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.quote.set(null);
       this.quoteError.set('');
+      this.clearNotice();
     });
     this.discount.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.quote.set(null);
       this.quoteError.set('');
+      this.clearNotice();
     });
   }
 
@@ -220,11 +234,18 @@ export class Checkout implements OnInit {
     this.error.set('');
     this.quoteError.set('');
     this.quote.set(null);
+    this.clearNotice();
     try {
       const quote = await this.api.quote(province, this.item, code || undefined);
       if (control.value.trim() === province && this.discount.value.trim().toUpperCase() === code) {
         this.quote.set(quote);
         this.items.set(quote.items);
+        if (quote.discountCode && !this.destroyRef.destroyed) {
+          this.discountNotice.set(
+            `Đã áp dụng ${quote.discountCode}. Giảm ${formatVnd(quote.discountVnd)}.`,
+          );
+          this.noticeTimer = setTimeout(() => this.discountNotice.set(''), 5500);
+        }
       }
     } catch (error) {
       if (control.value.trim() === province && this.discount.value.trim().toUpperCase() === code) {
@@ -238,6 +259,11 @@ export class Checkout implements OnInit {
   protected removeDiscount() {
     this.discount.setValue('');
     if (this.deliveryForm.controls.province.valid) void this.refreshQuote();
+  }
+
+  private clearNotice() {
+    clearTimeout(this.noticeTimer);
+    this.discountNotice.set('');
   }
 
   protected async place() {
@@ -268,6 +294,7 @@ export class Checkout implements OnInit {
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 409) {
         this.quote.set(null);
+        this.clearNotice();
         this.quoteError.set(authMessage(error));
       } else {
         this.error.set(authMessage(error));
