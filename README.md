@@ -125,6 +125,39 @@ Bản v2 dùng tỉnh/thành và phường/xã hiện hành. Bản v1 dùng tên
 - VietQR dùng mã đơn hàng làm nội dung chuyển khoản. SePay có thể tự động đối soát khi được cấu hình. Admin có thể xử lý các yêu cầu đối soát thủ công.
 - Storefront dùng chữ thương hiệu với bảng màu trắng, vàng ánh kim và nâu đậm. Ngữ liệu đánh giá và ảnh dùng để minh họa được ghi rõ trên giao diện.
 
+## Bàn giao và kiểm thử
+
+### Chạy từ bản clone mới
+
+Chạy trong PowerShell tại thư mục dự án khi Docker Desktop đã sẵn sàng. Sau khi máy chủ khởi động, mở [cửa hàng](http://localhost:4200). Dùng mục **Tài khoản và quản trị** để tạo tài khoản admin ở lần chạy đầu.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm ci
+docker compose up -d --wait postgres mailpit
+npm run db:migrate
+npm run db:seed
+npm start
+```
+
+Giữ terminal chạy `npm start` và mở terminal thứ hai để chạy `npm run verify`. Lệnh này chạy lint, type-check, test Angular, build SSR và kiểm thử database, xác thực, danh mục, đặt hàng, VietQR và quản trị. Dùng database demo đã seed và Mailpit local. Tài khoản PostgreSQL cần quyền tạo database tạm cho bộ test đặt hàng.
+
+### Tệp và cấu hình chính
+
+| Tệp hoặc thư mục | Dùng khi cần |
+| --- | --- |
+| `.env.example`, `compose.yaml` | Khởi tạo cấu hình local, PostgreSQL và Mailpit. |
+| `src/server.ts`, `src/app/` | Theo dõi cách Express phục vụ Angular SSR, API và các trang giao diện. |
+| `db/schema.mts`, `db/migrations/`, `db/seed.mts` | Xem cấu trúc, phiên bản SQL và dữ liệu demo. |
+| `server/shop/`, `server/admin/` | Cập nhật nghiệp vụ đặt hàng, thanh toán và quản trị. |
+
+`DATABASE_URL` là cấu hình bắt buộc để dùng dữ liệu. `POSTGRES_PASSWORD` khởi tạo dịch vụ PostgreSQL local qua Compose. Khi dùng tên miền công khai, cấu hình `APP_ORIGIN` qua HTTPS. Điền biến `SMTP_*` để gửi thư, `GOOGLE_CLIENT_*` để bật Google, `VIETQR_ACCOUNT_*` để hiển thị QR và `SEPAY_WEBHOOK_SECRET` để nhận webhook tự động.
+
+### Phạm vi vận hành
+
+- Kiểm thử Google OAuth tự động xác minh điều hướng. Đăng nhập Google thực tế cần OAuth client riêng. Chuyển khoản thật cần liên kết MB Bank, cấu hình SePay Live và webhook HTTPS như mục **Tự động đối soát VietQR với SePay**.
+- Admin quản lý ảnh qua URL. Đơn đã thanh toán dùng quy trình hoàn tiền riêng. Lịch sử đơn của khách vãng lai gắn với cookie trên trình duyệt.
+
 ## Các checkpoint
 
 | Giai đoạn | Phạm vi và tiêu chí kiểm tra |

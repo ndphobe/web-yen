@@ -7,6 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "verify": "npm run lint && npm run type-check && npm test -- --watch=false && npm run build && npm run test:db && npm run test:auth && npm run test:catalog && npm run test:shop",
     "serve:ssr:Web_yen": "node --env-file-if-exists=.env dist/Web_yen/server/server.mjs",
     "lint": "eslint src db server shared drizzle.config.ts --max-warnings=0",
     "type-check": "ngc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc -p tsconfig.db.json",

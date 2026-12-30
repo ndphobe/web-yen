@@ -146,8 +146,9 @@
 - Bổ sung các header bảo mật ở máy chủ và HSTS cho cấu hình HTTPS. Thêm liên kết bỏ qua điều hướng, thông báo khi áp dụng mã và định dạng địa chỉ trên hóa đơn. Giữ hộp thoại thêm giỏ theo yêu cầu trước đó.
 - Đã kiểm tra sitemap khi ẩn sản phẩm, canonical khi đổi trang, noindex, header bảo mật, thao tác bàn phím và checkout ở 320 px. Build, lint, type-check, catalog, shop và auth đạt. Kiểm tra dependency production bằng `npm audit --omit=dev`.
 
-### Việc tiếp theo
+## Giai đoạn 10 · Kiểm thử và bàn giao
 
-- Bản sửa local `fix: load database environment in Angular dev server` nạp `.env` khi Express khởi động bằng Angular CLI. Kiểm tra trên phiên `ng s -o` ở cổng 4200 trả HTTP 200, API có 10 sản phẩm và trang đầu có 8 thẻ. Tệp thay đổi là `src/server.ts`, `README.md` và tệp này. Lấy SHA bản sửa bằng `git log -1 --format=%H -- .copilot/PROGRESS.md`.
-- Tiếp tục giai đoạn 10, kiểm thử toàn bộ luồng và chuẩn bị tài liệu bàn giao.
-- Khi tiếp tục ở session mới, chạy `git pull origin main` và `git status`, sau đó đọc `README.md`, `package.json` và tệp này.
+- Bổ sung `npm run verify` trong `package.json` để chạy lint, type-check, test Angular, build SSR và các bộ test PostgreSQL, xác thực, danh mục và đặt hàng. `README.md` có quy trình chạy từ bản clone mới, bảng tệp và cấu hình chính, phạm vi vận hành và hướng dẫn nối SePay.
+- `npm ci`, migrations, seed và toàn bộ `npm run verify` đã chạy thành công với bản clone và database thử nghiệm. Chrome ở 390 và 1440 px đã đi qua hộp thoại giỏ hàng, địa chỉ giao, mã giảm giá, ảnh VietQR, duyệt chuyển khoản thủ công, theo dõi và in hóa đơn.
+- Rà soát dependency ngày 31/12/2026 bằng `npm audit --omit=dev` ghi nhận 0 mục production. Kiểm tra toàn bộ dependency lúc `npm ci` ghi nhận 23 cảnh báo thuộc nhóm dependency phát triển, gồm 5 mức cao.
+- Google OAuth đã được kiểm tra bước chuyển hướng trong bộ test. Kiểm thử SePay Test Mode từng xác nhận giao dịch giả. Cấu hình SePay Live và thử chuyển khoản thật thuộc môi trường triển khai.
