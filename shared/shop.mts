@@ -30,6 +30,10 @@ export interface ShippingOption {
   feeVnd: number;
 }
 
+export interface ShippingSetting extends ShippingOption {
+  active: boolean;
+}
+
 export interface CartView {
   items: CartLine[];
   subtotalVnd: number | null;

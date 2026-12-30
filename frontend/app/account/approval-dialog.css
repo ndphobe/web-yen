@@ -1,0 +1,84 @@
+.approval-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+  border-radius: 1rem;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 1.5rem 4rem #2d21174d;
+}
+
+.approval-dialog::backdrop {
+  background: #261b12a3;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.9rem clamp(1rem, 5vw, 1.5rem);
+  border-bottom: 1px solid var(--line);
+  background: var(--ivory);
+}
+
+h2 {
+  margin: 0;
+  font: 400 1.55rem/1.15 var(--font-display);
+}
+
+.close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--bronze);
+  font: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+p {
+  margin: 0;
+  padding: 1rem clamp(1rem, 5vw, 1.5rem);
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.55rem;
+  padding: 0.85rem clamp(1rem, 5vw, 1.5rem);
+  border-top: 1px solid var(--line);
+}
+
+.secondary {
+  border-color: var(--line);
+  background: var(--white);
+  color: var(--bronze);
+}
+
+.close:hover,
+.secondary:hover {
+  background: var(--ivory);
+}
+
+.danger {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+.danger:hover {
+  background: var(--white);
+  color: var(--error);
+}
+
+@media (max-width: 26rem) {
+  form .store-button {
+    flex: 1 1 auto;
+  }
+}

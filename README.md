@@ -39,7 +39,7 @@ Compose chạy PostgreSQL 17 trên `127.0.0.1:5434`. `POSTGRES_PASSWORD` đặt 
 
 Seed lần đầu thêm 10 sản phẩm minh họa thuộc 5 danh mục, có cả sản phẩm hết hàng, cùng 2 phương thức giao hàng. Giá, tồn kho và phí mẫu phục vụ kiểm thử, gồm phí giao nội thành TP.HCM 25.000 ₫ và giao toàn quốc 40.000 ₫. Chạy lại seed giữ các chỉnh sửa về giá và tồn kho. Các test database dùng dữ liệu thử trong transaction rồi rollback.
 
-Khi thay đổi `db/schema.mts`, chạy `npm run db:generate -- --name=ten_thay_doi` và commit cả SQL lẫn metadata trong `db/migrations/`. Sau đó dùng `npm run db:migrate` để áp dụng.
+Khi thay đổi `backend/db/schema.mts`, chạy `npm run db:generate -- --name=ten_thay_doi` và commit cả SQL lẫn metadata trong `backend/db/migrations/`. Sau đó dùng `npm run db:migrate` để áp dụng.
 
 ### Tài khoản và quản trị
 
@@ -67,7 +67,7 @@ Khi PostgreSQL và Mailpit sẵn sàng, chạy `npm run build` rồi `npm run te
 - `/san-pham` hỗ trợ tìm tên có dấu hoặc không dấu, chọn danh mục, khoảng giá và sắp xếp. Mỗi trang có tối đa 8 sản phẩm. Điều kiện lọc và số trang nằm trong URL.
 - `/san-pham/:slug` hiển thị chi tiết, ảnh, trọng lượng, giá, tồn kho và tiền sản phẩm theo số lượng. Đường dẫn sản phẩm đã ẩn hoặc không tồn tại trả HTTP 404.
 - Bản SSR của chi tiết sản phẩm có metadata, Open Graph và dữ liệu có cấu trúc Product. `APP_ORIGIN` đặt địa chỉ công khai dùng cho canonical khi triển khai.
-- Ảnh trong `public/images/storefront/` được tạo để minh họa và dùng chung theo danh mục khi chưa có ảnh sản phẩm riêng. Giá và số lượng của storefront đọc từ PostgreSQL.
+- Ảnh trong `frontend/public/images/storefront/` được tạo để minh họa và dùng chung theo danh mục khi chưa có ảnh sản phẩm riêng. Giá và số lượng của storefront đọc từ PostgreSQL.
 - Sau khi seed dữ liệu demo và build, chạy `npm run test:catalog` để kiểm tra API danh mục, phân trang, tồn kho và HTML SSR.
 
 ### Giỏ hàng, đặt hàng và hóa đơn
@@ -123,7 +123,7 @@ Bản v2 dùng tỉnh/thành và phường/xã hiện hành. Bản v1 dùng tên
 - Dùng PostgreSQL, Drizzle ORM và migrations SQL có phiên bản. Tiền lưu theo đơn vị đồng Việt Nam bằng số nguyên. Đơn hàng lưu địa chỉ, tên phương thức giao, tên và giá sản phẩm tại thời điểm đặt hàng.
 - Xác thực email dùng mật khẩu băm và cookie phiên. Google OAuth cần thông tin cấu hình riêng. Giá, phí giao hàng, giảm giá và tồn kho được xác thực trên máy chủ.
 - VietQR dùng mã đơn hàng làm nội dung chuyển khoản. SePay có thể tự động đối soát khi được cấu hình. Admin có thể xử lý các yêu cầu đối soát thủ công.
-- Storefront dùng chữ thương hiệu với bảng màu trắng, vàng ánh kim và nâu đậm. Ngữ liệu đánh giá và ảnh dùng để minh họa được ghi rõ trên giao diện.
+- Storefront dùng chữ thương hiệu với bảng màu trắng, vàng ánh kim và nâu đậm. Ảnh minh họa được ghi chú trên giao diện.
 
 ## Bàn giao và kiểm thử
 
@@ -147,9 +147,10 @@ Giữ terminal chạy `npm start` và mở terminal thứ hai để chạy `npm 
 | Tệp hoặc thư mục | Dùng khi cần |
 | --- | --- |
 | `.env.example`, `compose.yaml` | Khởi tạo cấu hình local, PostgreSQL và Mailpit. |
-| `src/server.ts`, `src/app/` | Theo dõi cách Express phục vụ Angular SSR, API và các trang giao diện. |
-| `db/schema.mts`, `db/migrations/`, `db/seed.mts` | Xem cấu trúc, phiên bản SQL và dữ liệu demo. |
-| `server/shop/`, `server/admin/` | Cập nhật nghiệp vụ đặt hàng, thanh toán và quản trị. |
+| `frontend/app/`, `frontend/public/` | Giao diện Angular, CSS, dialog và ảnh. |
+| `backend/server.ts`, `backend/shop/`, `backend/admin/`, `backend/auth/` | Express SSR, API đặt hàng, thanh toán, quản trị và tài khoản. |
+| `backend/db/` | Schema PostgreSQL, migrations và seed demo. |
+| `shared/` | Kiểu dữ liệu API dùng chung giữa frontend và backend. |
 
 `DATABASE_URL` là cấu hình bắt buộc để dùng dữ liệu. `POSTGRES_PASSWORD` khởi tạo dịch vụ PostgreSQL local qua Compose. Khi dùng tên miền công khai, cấu hình `APP_ORIGIN` qua HTTPS. Điền biến `SMTP_*` để gửi thư, `GOOGLE_CLIENT_*` để bật Google, `VIETQR_ACCOUNT_*` để hiển thị QR và `SEPAY_WEBHOOK_SECRET` để nhận webhook tự động.
 
@@ -157,6 +158,14 @@ Giữ terminal chạy `npm start` và mở terminal thứ hai để chạy `npm 
 
 - Kiểm thử Google OAuth tự động xác minh điều hướng. Đăng nhập Google thực tế cần OAuth client riêng. Chuyển khoản thật cần liên kết MB Bank, cấu hình SePay Live và webhook HTTPS như mục **Tự động đối soát VietQR với SePay**.
 - Admin quản lý ảnh qua URL. Đơn đã thanh toán dùng quy trình hoàn tiền riêng. Lịch sử đơn của khách vãng lai gắn với cookie trên trình duyệt.
+
+### Cấu hình bán hàng thật
+
+1. Chuẩn bị máy chủ Node và PostgreSQL. Tại môi trường triển khai, đặt `DATABASE_URL` và `APP_ORIGIN=https://ten-mien-cua-ban`. Proxy HTTPS cần chuyển tiếp đúng hostname. Angular dùng hostname trong `APP_ORIGIN` để render SSR. [Cấu hình host Angular SSR](https://angular.dev/best-practices/security#preventing-server-side-request-forgery-ssrf)
+2. Chạy `npm ci`, `npm run db:migrate`, `npm run build` và khởi động bằng `npm run serve:ssr:Web_yen`. Backend phục vụ API và bản Angular đã build trên cùng origin. Tạo admin rồi nhập mô tả, ảnh thật, quy cách và tồn kho. Đặt mức phí tại mục **Phí giao hàng** trên trang `/admin`. Lệnh `db:seed` dùng cho môi trường demo.
+3. Đặt `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` và URI callback `https://ten-mien-cua-ban/api/auth/google/callback` trong Google Cloud. Cấu hình tài khoản SMTP, địa chỉ gửi đã được nhà cung cấp xác minh và TLS.
+4. Đặt `VIETQR_ACCOUNT_NUMBER`, `VIETQR_ACCOUNT_NAME` và `SEPAY_WEBHOOK_SECRET`. Cấu hình SePay Live gửi giao dịch tiền vào đến `https://ten-mien-cua-ban/api/webhooks/sepay`. Đối chiếu số tài khoản với thông tin hiển thị trong SePay.
+5. Chạy `npm run check:live`. Lệnh kiểm tra cấu hình, kết nối PostgreSQL, dữ liệu storefront và kết nối SMTP qua TLS. Sau khi tên miền hoạt động, kiểm tra đăng nhập bằng Google, nhận thư đặt lại mật khẩu và xác nhận webhook với giao dịch thực tế do chủ cửa hàng thực hiện.
 
 ## Các checkpoint
 

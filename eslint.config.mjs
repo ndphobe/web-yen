@@ -7,18 +7,18 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    files: ['db/*.{ts,mts}', 'server/**/*.mts', 'shared/**/*.mts', 'drizzle.config.ts'],
+    files: ['backend/**/*.{ts,mts}', 'shared/**/*.mts', 'drizzle.config.ts'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
   },
   {
-    files: ['src/**/*.ts'],
+    files: ['frontend/**/*.ts'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
     plugins: { '@angular-eslint': angular },
     processor: angularTemplate.processors['extract-inline-html'],
     rules: angular.configs.recommended.rules,
   },
   {
-    files: ['src/**/*.html'],
+    files: ['frontend/**/*.html'],
     languageOptions: { parser: angularTemplateParser },
     plugins: { '@angular-eslint/template': angularTemplate },
     rules: {

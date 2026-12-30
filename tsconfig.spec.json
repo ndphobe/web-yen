@@ -5,12 +5,7 @@
   "compilerOptions": {
     "outDir": "./out-tsc/spec",
     "rewriteRelativeImportExtensions": true,
-    "types": [
-      "vitest/globals"
-    ]
+    "types": ["vitest/globals"]
   },
-  "include": [
-    "src/**/*.d.ts",
-    "src/**/*.spec.ts"
-  ]
+  "include": ["frontend/**/*.d.ts", "frontend/**/*.spec.ts"]
 }

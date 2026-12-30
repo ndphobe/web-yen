@@ -5,14 +5,8 @@
   "compilerOptions": {
     "outDir": "./out-tsc/app",
     "rewriteRelativeImportExtensions": true,
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   },
-  "include": [
-    "src/**/*.ts"
-  ],
-  "exclude": [
-    "src/**/*.spec.ts"
-  ]
+  "include": ["frontend/**/*.ts", "backend/server.ts"],
+  "exclude": ["frontend/**/*.spec.ts"]
 }

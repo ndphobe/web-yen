@@ -11,31 +11,29 @@
       "projectType": "application",
       "schematics": {},
       "root": "",
-      "sourceRoot": "src",
+      "sourceRoot": "frontend",
       "prefix": "app",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "browser": "src/main.ts",
+            "browser": "frontend/main.ts",
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "frontend/public"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ],
-            "server": "src/main.server.ts",
+            "styles": ["frontend/styles.css"],
+            "server": "frontend/main.server.ts",
             "outputMode": "server",
             "externalDependencies": ["google-auth-library"],
             "security": {
               "allowedHosts": ["localhost", "127.0.0.1"]
             },
             "ssr": {
-              "entry": "src/server.ts"
+              "entry": "backend/server.ts"
             }
           },
           "configurations": {

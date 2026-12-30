@@ -152,3 +152,12 @@
 - `npm ci`, migrations, seed và toàn bộ `npm run verify` đã chạy thành công với bản clone và database thử nghiệm. Chrome ở 390 và 1440 px đã đi qua hộp thoại giỏ hàng, địa chỉ giao, mã giảm giá, ảnh VietQR, duyệt chuyển khoản thủ công, theo dõi và in hóa đơn.
 - Rà soát dependency ngày 31/12/2026 bằng `npm audit --omit=dev` ghi nhận 0 mục production. Kiểm tra toàn bộ dependency lúc `npm ci` ghi nhận 23 cảnh báo thuộc nhóm dependency phát triển, gồm 5 mức cao.
 - Google OAuth đã được kiểm tra bước chuyển hướng trong bộ test. Kiểm thử SePay Test Mode từng xác nhận giao dịch giả. Cấu hình SePay Live và thử chuyển khoản thật thuộc môi trường triển khai.
+
+## Chuẩn bị bán hàng thật và bàn giao phiên tiếp theo
+
+- Mã nguồn nằm trong `frontend/` (Angular, CSS, ảnh), `backend/` (Express, API, PostgreSQL) và `shared/` (hợp đồng dữ liệu). Chạy các lệnh npm từ thư mục gốc. Bản SSR phục vụ frontend và API trên cùng một địa chỉ.
+- Admin dùng dialog có CSS chung cho xác nhận thanh toán, hủy đơn, ẩn sản phẩm, xóa danh mục hoặc mã giảm giá và vô hiệu hóa tài khoản. Hộp chọn địa chỉ và hộp thêm vào giỏ có CSS riêng. Trang chủ đã bỏ lời đánh giá minh họa.
+- Admin có thể cấu hình tên, phí và trạng thái giao hàng cho TP.HCM và toàn quốc. `npm run check:live` kiểm tra PostgreSQL, admin, phí giao, HTTPS, SMTP, Google, VietQR và cấu hình khóa SePay.
+- `npm run verify` đạt sau khi chuyển thư mục. Kiểm tra Chrome ở 320, 390 và 1440 px đã đi qua giỏ, địa chỉ, checkout, duyệt VietQR, hóa đơn và các dialog xác nhận. Phí giao thay đổi trong admin được dùng cho báo giá mới. SSR với hostname triển khai mô phỏng trả đúng HTML sản phẩm và canonical.
+- Kiểm tra cấu hình local cho thấy PostgreSQL, phí giao và thông tin nhận VietQR đã có. Local còn thiếu tài khoản admin đang bật, HTTPS công khai, thông tin Google OAuth, SMTP thật và khóa SePay Live.
+- Trước khi mở bán, cần tên miền HTTPS, môi trường chạy Node/PostgreSQL, tài khoản Google OAuth, SMTP, cấu hình webhook SePay Live và dữ liệu thực tế của cửa hàng gồm ảnh, mô tả, giá, tồn kho và phí giao hàng. Làm theo [Cấu hình bán hàng thật](../README.md#cấu-hình-bán-hàng-thật), sau đó kiểm thử email, đăng nhập Google và một giao dịch do chủ cửa hàng thực hiện.
